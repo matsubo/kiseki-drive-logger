@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'deploy/rocknix'))
 from deploy import build  # noqa: E402
 
-IMAGE = 'public.ecr.aws/docker/library/python:3.14-slim'
+# From Docker Hub, which does not count what GitHub's own runners pull. Other registries do, by addresses that many share, and refuse.
+# It only plays the handheld's system, so it need not be renewed.
+IMAGE = 'docker.io/library/python:3.14.11-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0'
 CHANGED = (('deploy/rocknix/KISEKI.sh', '/proc/device-tree/model', '/etc/model'),
            ('deploy/rocknix/KISEKI.sh', 'SDL_VIDEODRIVER=wayland', 'SDL_VIDEODRIVER=dummy'),
            ('rocknix/dm_device.py', '/proc/device-tree/model', '/etc/model'))
