@@ -167,6 +167,8 @@ LOST = ('position', 'nothing')  # Recording without a position, or without any i
 MAX_VIEW_S = 10
 # Y on the minimal screen: a panel that fails within this long (s) gives way to the next one.
 RETRY_S = 1
+# From the line on the lap just done is the largest on the lap timer, for this long (s).
+LAP_SHOWN_S = 5
 # After card trouble the recorder goes on in a new file by itself (dm_recording): said for this long.
 # What the car is read for beside the gauges, where it is not all of it (SensorHub.extras_state).
 _CAR = {'reduced': '一部を減らし中', 'paused': '休止中', 'over': '停止中', 'file': '計器だけ'}
@@ -314,7 +316,8 @@ class DriveModeUI:
             self.notice = WAITING
         self._ending = False  # That the pause ends it soon was said.
         self._lap_cut = False  # Some of the lap under way was driven in a pause.
-        self._lap_day = None  # The day (dm_stats.day_of) of the newest lap.
+        self._lap_day = None  # The day (dm_stats.day_of) of the newest lap,
+        self._lap_at = -math.inf  # and when it was done.
         self._card_went = False  # The card was seen to be missing, while stopped.
         self._waited = self.notice is WAITING  # For its card: said once rows are written again.
         self._warned = False  # That the note cannot be written.
@@ -661,6 +664,12 @@ class DriveModeUI:
         else:
             self.timer.reset()
         self.position = PositionTimer(self.timer.course, self.timer)
+
+    @property
+    def lap_done(self):
+        """The lap timer shows the lap just done, not the one under way."""
+        last = self.timer.last
+        return last is not None and last.time is not None and time.monotonic() - self._lap_at < LAP_SHOWN_S
 
     def _pause(self):
         """Nothing is written from here until he goes on, whatever is received."""
@@ -1562,7 +1571,7 @@ class DriveModeUI:
         previous, began = self.timer.last, self.timer.lap_start
         self.progress['circuit'] = self.position.update(tm.lat, tm.lon, when, tm.lap_fix, tm.speed_gnss)
         if self.timer.last is not previous:
-            self._lap_day = day_of(self.utc_now)
+            self._lap_day, self._lap_at = day_of(self.utc_now), time.monotonic()
             if not self._lap_cut:
                 self.hub.log.lap(self.timer.last)  # A lap with a pause in it is timed, and no part of the recording.
         self._lap_cut = self.open.paused or self._lap_cut and self.timer.lap_start == began

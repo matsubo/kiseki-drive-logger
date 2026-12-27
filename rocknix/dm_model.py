@@ -323,6 +323,14 @@ class LapTimer:
     def last(self) -> Optional[Lap]:
         return self.laps[-1] if self.laps else None
 
+    @property
+    def gap(self) -> Optional[float]:
+        """The last lap's time less the best one before it."""
+        if self.last is None or self.last.time is None:
+            return None
+        before = [lap.time for lap in self.earlier + self.laps[:-1] if lap.time is not None]
+        return self.last.time - min(before) if before else None
+
     def best_sector(self, i: int) -> Optional[float]:
         times = [lap.sectors[i] for lap in self.earlier + self.laps if lap.time is not None and lap.sectors[i] is not None]
         return min(times) if times else None

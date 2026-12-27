@@ -1282,16 +1282,22 @@ class Display:
         self.face.text(f'LAP  {t.lap_no:02}' if t.lap_no else 'OUT LAP', 79, 69, 25, T.bg, 'centerx')
         self.text(157, 68, state, 'jp', self.color if current is not None else T.warn)
         self._course_name(t.course, 620, 68, 255, 'note', T.muted, 'right')
-        self.face.number(fmt_laptime(current), 207, 142, 87, T.text if current is not None else T.muted, 374)
-        delta = t.delta() if current is not None else None
+        # Read at arm's length: past the line the lap just done and its gap, else DELTA. The time under way is the small one.
+        delta = t.gap if ui.lap_done else t.delta() if current is not None else None
         ink = T.muted if delta is None else T.ok if delta <= 0 else T.crit
-        self.face.text('DELTA  /  BEST', 20, 222, 22)
-        self.face.number(fmt(delta, '+.2f'), 300, 221, 36, ink, 182)
-        pg.draw.rect(self.s, T.track, (20, 251, 374, 8))
+        self.face.text('DELTA  /  BEST', 20, 215, 22)
+        if ui.lap_done:
+            self.face.number(fmt_laptime(t.last.time), 207, 137, 87, T.text, 374)
+            self.face.number(fmt(delta, '+.2f'), 271, 237, 56, ink, 246)
+        else:
+            self.face.number(fmt(delta, '+.2f'), 207, 137, 87, ink, 374)
+            self.face.text('LAP TIME', 20, 244, 22)
+            self.face.number(fmt_laptime(current), 300, 243, 36, T.text if current is not None else T.muted, 182)
+        pg.draw.rect(self.s, T.track, (20, 190, 374, 8))
         if delta:
             length = round(min(1, abs(delta)/2)*187)
-            pg.draw.rect(self.s, ink, (207 if delta > 0 else 207-length, 251, length, 8))
-        self.line(207, 246, 207, 264, T.text, 2)
+            pg.draw.rect(self.s, ink, (207 if delta > 0 else 207-length, 190, length, 8))
+        self.line(207, 186, 207, 202, T.text, 2)
         for x, name, lap, color in ((20, 'LAST', t.last, T.text), (216, 'BEST', t.best, self.color)):
             self.face.text(name, x, 282, 20, color)
             self.face.text(fmt_laptime(lap.time if lap else None), x, 315, 41, color)

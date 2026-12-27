@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pygame
 
+from dm_core import fmt, fmt_laptime
 from dm_ghost import _intersect
 from dm_model import load_courses
 from drive_mode_ui import DriveModeUI
@@ -149,6 +150,50 @@ class CircuitTests(unittest.TestCase):
         ui.act('DOWN')
         ui.act('A')
         self.assertIsNone(ui.timer.best)  # Another course.
+
+    def test_the_lap_just_done_is_the_largest_for_5_seconds_and_then_delta(self):
+        ui, clock = self.ui, [500.0]
+        self.enterContext(patch('drive_mode_ui.time.monotonic', lambda: clock[0]))
+        ui._enter(1, 0)
+
+        def sizes():
+            """{number: its height} as drawn, the largest first."""
+            with patch.object(ui.display.face, 'number', wraps=ui.display.face.number) as number:
+                ui.render()
+            drawn = {str(call.args[0]): call.args[3] for call in number.call_args_list}
+            return dict(sorted(drawn.items(), key=lambda item: -item[1]))
+
+        self.lap(100, 60)
+        first = ui.timer.last.time
+        self.assertEqual(list(sizes().items())[0], (fmt_laptime(first), 87))
+        self.assertIsNone(ui.timer.gap)  # Nothing to compare the first one with.
+        clock[0] += 5.1
+        self.assertEqual(list(sizes().values())[0], 87)
+        self.assertNotIn(fmt_laptime(first), sizes())
+        for speed, now in ((50, 1000), (70, 2000)):
+            ui._next_heat()
+            self.lap(now, speed)
+            gap = ui.timer.last.time - first
+            self.assertAlmostEqual(ui.timer.gap, gap)  # A new best, too, against the one before it.
+            (one, one_size), (two, two_size), *_ = sizes().items()
+            self.assertEqual((one, two), (fmt_laptime(ui.timer.last.time), f'{gap:+.2f}'))
+            self.assertGreaterEqual(two_size, 50)
+            clock[0] += 5.1
+            (one, one_size), *rest = sizes().items()
+            self.assertEqual((one, one_size), (fmt(ui.timer.delta(), '+.2f'), 87))
+            self.assertLess(dict(rest)[fmt_laptime(ui.timer.elapsed)], 50)
+            clock[0] += 100
+
+    def test_a_lap_that_does_not_count_is_not_shown_large(self):
+        ui = self.ui
+        ui._enter(1, 0)
+        course = ui.timer.course
+        for s in range(-21, int(course.length_m) + 6, 5):
+            self.fix(course, s, 100 + s / 60, 9 if 500 < s < 520 else 1)
+        self.assertIsNone(ui.timer.last.time)
+        with patch.object(ui.display.face, 'number', wraps=ui.display.face.number) as number:
+            ui.render()
+        self.assertEqual([call.args[0] for call in number.call_args_list if call.args[3] == 87], ['--'])
 
     def test_missing_or_low_accuracy_cannot_bridge_timing_line(self):
         ui = self.ui
