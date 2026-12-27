@@ -1,0 +1,25 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import { renderAmazonCard } from 'remark-affiliate-card/card';
+import 'remark-affiliate-card/card.css';
+import '../product.css';
+import { amazon, gear } from '../gear';
+import products from '../products.json'; // Made by products.ts.
+
+/** The card of a product at Amazon, for a Japanese page; nothing while gear.ts is off. The notice of gear.ts belongs above the first. */
+interface Props {
+  /** Of gear.ts. */
+  id: string;
+}
+const { id } = Astro.props;
+const one = gear.find((thing) => thing.id === id);
+if (!one?.asin) throw new Error(`No product ${id}`);
+const { title, imageUrl } = products[one.asin as keyof typeof products] ?? { title: '', imageUrl: '' };
+const card = renderAmazonCard(
+  { url: `https://www.amazon.co.jp/dp/${one.asin}?tag=${amazon.tag}`, asin: one.asin, title: title || one.name, image: imageUrl },
+  {},
+  { kicker: '広告', cta: `Amazon で見る${one.kind ?? ''}`, frameClass: `product-${id}` },
+  // Decoded with the page, as all pictures of the site (Shot.astro): without it WebKit does not paint them. They are square.
+).replace('<img ', '<img width="500" height="500" decoding="sync" ');
+---
+{amazon.on && <div class="product">{one.words && <b>{one.words}</b>}<Fragment set:html={card} /></div>}

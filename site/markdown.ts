@@ -17,6 +17,7 @@ export const markdown = (): AstroIntegration => {
         const plain: [RegExp, string][] = [
           [/(<a [^>]*>)(?:(?!<\/a>)[\s\S])*?<h([23])[^>]*>([\s\S]*?)<\/h\2>([\s\S]*?)<\/a>/g, '$1$3</a>: $4'],
           [/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/g, '<p><b>$1</b>: $2</p>'],
+          [/<img[^>]*>/g, ''], // Those within a link would come through.
           [/<\/(a|b|small|span)>(?=<)/g, '$& '], [/<(small|span)/g, ' $&'],
         ];
         await Promise.all(pages.filter(({ pathname }) => !pathname.startsWith('404')).map(async ({ pathname }) => {

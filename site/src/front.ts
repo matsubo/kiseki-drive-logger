@@ -2,7 +2,6 @@
 // The words of the home page, in both languages. What its screens show for those who cannot see them comes from text.ts, the steps
 // from start.ts, the newest version from release.ts. Headings hold their parts in spans, so that lines end between them.
 import numbers from './assets/screens/numbers.json'; // Counted by shots.py.
-import { sold } from './gear';
 import { targets } from './release';
 import type { Lang } from './text';
 
@@ -76,10 +75,11 @@ const ja = {
   },
   needs: {
     title: '用意するもの',
-    list: [
-      [device, `携帯ゲーム機です。無料の OS、${os} を入れて使います。名前が RG40XX H かを、買う前に確かめてください。RG40XX V や RG35XX では動きません。${sold('handheld')}`],
+    /** Name, words, and on a Japanese page the product of gear.ts to show. */
+    list: <[name: string, words: string, product?: string][]>[
+      [device, `携帯ゲーム機です。無料の OS、${os} を入れて使います。名前が RG40XX H かを、買う前に確かめてください。RG40XX V や RG35XX では動きません。`, 'handheld'],
       ['RaceBox Micro', '速度、位置、G を読む GPS の機器です。電池は別に要ります。'],
-      ['OBDLink MX+', '回転数や水温も見たい時だけ、足します。' + sold('obd')],
+      ['OBDLink MX+', '回転数や水温も見たい時だけ、足します。', 'obd'],
     ],
     photo: '左上が、ケースに入れた RaceBox Micro。画面は前の版です。',
     alt: `机の上の ${device}。手に持った RaceBox Micro を傾けると、画面の G の点が動く`,

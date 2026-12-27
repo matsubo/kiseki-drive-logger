@@ -8,7 +8,8 @@ export default defineConfig({
   integrations: [markdown()],
   // The pictures are screens: thin letters on flat colours, which keep their edges, and are smaller, without loss.
   image: { service: sharpImageService({ webp: { lossless: true, effort: 6 } }) },
-  // The Content-Security-Policy (deploy/site/nginx.conf) allows files of this site alone, nothing inline.
+  // The Content-Security-Policy (deploy/site/nginx.conf) allows nothing inline, and files of this site alone, but for the pictures
+  // of products (src/gear.ts).
   build: { inlineStylesheets: 'never' },
   vite: { build: { assetsInlineLimit: 0 } },
 });

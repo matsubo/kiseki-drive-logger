@@ -1,0 +1,47 @@
+/* Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE. */
+/* The cards of products (components/Product.astro): the look of remark-affiliate-card in the colours and sizes of this site. */
+.product { margin-top: 1rem; }
+.product .amazon-card {
+  --aff-bg: var(--page); --aff-fg: var(--text); --aff-muted: var(--quiet); --aff-border: #c3d9e6; --aff-accent: var(--text);
+  --aff-radius: .75rem; --aff-gap: .6rem; --aff-media-size: 11.5rem; --aff-max-width: none;
+  margin: .5rem 0 0; line-height: 1.6;
+}
+.product .amazon-card:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 3px; }
+.product .amazon-card__link:focus-visible { outline: 0; }
+
+/* Behind the picture, which is square and covers it, lies a drawing of our own: it stays if the picture does not come. Chromium then
+   shows a sign of its own, and draws ::after on a picture that is missing, which covers that sign. */
+.product .amazon-card__media { padding: .75rem; }
+.product .amazon-card__media, .product .amazon-card__media img::after { background: #fff center / 9rem no-repeat; }
+.product .product-handheld .amazon-card__media, .product .product-handheld img::after { background-image: url(./assets/handheld.svg); }
+.product .product-obd .amazon-card__media, .product .product-obd img::after { background-image: url(./assets/obd.svg); }
+.product .amazon-card__media img { aspect-ratio: 1; height: auto; max-height: none; position: relative; color: transparent; font-size: 0; }
+.product .amazon-card__media img::after { content: ""; position: absolute; inset: -2px; }
+.product .amazon-card__mark { display: none; }
+
+.product .amazon-card__kicker { font-size: var(--small); letter-spacing: 0; }
+.product .amazon-card__kicker-tag { font-weight: 400; letter-spacing: 0; text-transform: none; }
+.product .amazon-card__title { font-size: 1.0625rem; line-height: 1.55; }
+.product .amazon-card__cta { padding: .7rem 1.15rem; border-radius: .6rem; font: 800 1.0625rem/1.3 var(--display); white-space: nowrap; }
+.product .amazon-card__link:hover .amazon-card__cta { background: #1c4467; }
+
+/* Only for those who want the values of the engine too: smaller, and the button in outline. */
+.product .product-obd { --aff-media-size: 8.5rem; --aff-gap: .35rem; }
+.product .product-obd .amazon-card__media { padding: .5rem; }
+.product .product-obd .amazon-card__media, .product .product-obd img::after { background-size: 5rem; }
+.product .product-obd .amazon-card__body { padding: .8rem 1.1rem; }
+.product .product-obd .amazon-card__title { font-size: 1rem; }
+.product .product-obd .amazon-card__cta { padding: .35rem .85rem; border: 2px solid; background: none; color: var(--text); font-size: 1rem; }
+.product .product-obd .amazon-card__link:hover .amazon-card__cta { background: var(--second); }
+
+@media (max-width: 34rem) {
+  .product .product-handheld .amazon-card__media, .product .product-handheld img::after { background-size: 11rem; }
+  .product .product-handheld .amazon-card__media img { width: 13rem; }
+  .product .product-obd { --aff-media-size: 6.5rem; }
+  .product .product-obd .amazon-card__link { flex-direction: row; }
+  .product .product-obd .amazon-card__media { flex-basis: var(--aff-media-size); border-right: 1px solid var(--aff-border); border-bottom: 0; }
+}
+@media (max-width: 22.5rem) {
+  .product .amazon-card__cta { white-space: normal; }
+  .product .product-obd { --aff-media-size: 4.5rem; }
+}

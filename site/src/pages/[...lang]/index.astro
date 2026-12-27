@@ -6,6 +6,7 @@ import desk from '../../assets/photos/g-sensor.jpg';
 import edge from '../../assets/top-edge.svg';
 import Data from '../../components/Data.astro';
 import Page from '../../components/Page.astro';
+import Product from '../../components/Product.astro';
 import Shot from '../../components/Shot.astro';
 import '../../home.css';
 import { front } from '../../front';
@@ -108,7 +109,7 @@ const photo = { formats: ['avif' as const], fallbackFormat: 'jpg' as const, qual
   <section class="needs pale"><div class="wrap">
     <div class="kit">
       <figure><Picture src={desk} alt={f.needs.alt} {...photo} widths={[480, 800, 1280]} sizes="(max-width: 56rem) calc(100vw - 2.5rem), 45rem" /><figcaption class="small">{f.needs.photo}</figcaption></figure>
-      <div><h2>{f.needs.title}</h2>{amazon.on && lang === 'ja' && <p class="small ads" set:html={amazon.notice} />}<dl>{f.needs.list.map(([name, words]) => <><dt>{name}</dt><dd set:html={words} /></>)}</dl></div>
+      <div><h2>{f.needs.title}</h2>{amazon.on && lang === 'ja' && <p class="small ads" set:html={amazon.notice} />}<dl>{f.needs.list.map(([name, words, product]) => <><dt>{name}</dt><dd>{words}{product && <Product id={product} />}</dd></>)}</dl></div>
     </div>
     <div class="first">
       <h2>{f.needs.how}</h2>

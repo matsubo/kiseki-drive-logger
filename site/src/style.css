@@ -43,10 +43,6 @@ p, ul, ol, dl, pre, table, figure { margin: 0; }
 .skip { position: absolute; left: -99rem; }
 .skip:focus { left: 1rem; top: .5rem; z-index: 1; padding: .5rem 1rem; background: var(--page); }
 
-.amazon { display: block; }
-.amazon a { white-space: nowrap; }
-.ad { margin-left: .25em; font-size: var(--small); color: var(--quiet); }
-
 /* Above and below every page. */
 .top .wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2.25rem; padding-block: 1.25rem; }
 .top a { text-decoration: none; padding-block: .3rem; }

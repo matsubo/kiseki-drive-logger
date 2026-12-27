@@ -12,6 +12,7 @@
         "@types/bun": "^1.5.0",
         "node-html-markdown": "^2.0.0",
         "node-html-parser": "^9.0.23",
+        "remark-affiliate-card": "1.2.0",
         "typescript": "6",
       },
     },
@@ -530,6 +531,8 @@
     "regex-recursion": ["regex-recursion@6.0.2", "", { "dependencies": { "regex-utilities": "^2.3.0" } }, "sha512-0YCaSCq2VRIebiaUviZNs0cBz1kg5kVS2UKUfNIx8YVs1cN3AV7NTctO5FOKBA+UT2BPJIWZauYHPqJODG50cg=="],
 
     "regex-utilities": ["regex-utilities@2.3.0", "", {}, "sha512-8VhliFJAWRaUiVvREIiW2NXXTmHs4vMNnSzuJVhscgmGav3g9VDxLrQndI3dZZVVdp0ZO/5v0xmX516/7M9cng=="],
+
+    "remark-affiliate-card": ["remark-affiliate-card@1.2.0", "", { "dependencies": { "@types/mdast": "^4.0.4", "unified": "^11.0.5", "unist-util-visit": "^5.0.0" }, "peerDependencies": { "remark-directive": "^4.0.0" }, "optionalPeers": ["remark-directive"], "bin": { "affiliate-card": "dist/bin/fetch.js" } }, "sha512-torcvFTRqMxfhCt26wae5a7FCHHE6wwF8zOnToY6jFTL/yaZFZxhvaqYCAdmlAEfX3OOLgR4EK3xw90P1mhSjg=="],
 
     "request-light": ["request-light@0.7.0", "", {}, "sha512-lMbBMrDoxgsyO+yB3sDcrDuX85yYt7sS8BfQd11jtbW/z5ZWgLZRcEGLsLoYw7I0WSUGQBs8CC8ScIxkTX1+6Q=="],
 

@@ -2,7 +2,6 @@
 // The words of the page for somebody who owns nothing yet, in both languages. What is tried and what is refused stands in the app:
 // targets.json (handheld, system), dm_live.py (names of the receivers it looks for), dm_vehicle.py (figures of the car).
 import { keys, labels, type Section } from './blocks';
-import { amazon, sold } from './gear';
 import { targets } from './release';
 import type { Lang } from './text';
 
@@ -38,7 +37,7 @@ const ja: Start = {
       blocks: [
         {
           facts: [
-            [`${device}`, 'アプリを動かす本体です。名前の最後が H の、横長の形を選んでください。RG40XX V や RG35XX は、中身が似ていても別の機種です。アプリは入りません。' + sold('handheld')],
+            [`${device}`, 'アプリを動かす本体です。名前の最後が H の、横長の形を選んでください。RG40XX V や RG35XX は、中身が似ていても別の機種です。アプリは入りません。', '', 'handheld'],
             ['RaceBox Micro', '位置、速度、G を読みます。ラップも記録も、ここからです。電池もケースも付いていません。3.5〜16 V の電源を自分でつなぎます。RaceBox Mini と Mini S では動きません。'],
             ['microSD カード', `${os} とアプリを入れます。本体に付いてきたカードは使わず、別のカードを用意してください。いつでも元に戻せます。`],
             [`${os}`, `アプリを動かす無料の OS（ゲーム機の基本ソフト）です。版は ${from} 以降が要ります。買った時に入っている OS では動きません。自分で microSD に入れます。`],
@@ -53,7 +52,7 @@ const ja: Start = {
       blocks: [
         {
           facts: [
-            ['OBDLink MX+', '回転数、水温、ブースト、電圧などを車から読みます。なくても、GPS だけで記録とラップ計測ができます。OBDLink LX や ELM327 のアダプターでは動きません。' + sold('obd')],
+            ['OBDLink MX+', '回転数、水温、ブースト、電圧などを車から読みます。なくても、GPS だけで記録とラップ計測ができます。OBDLink LX や ELM327 のアダプターでは動きません。', '', 'obd'],
             ['記録用の microSD カード', '走行の記録を、OS と別のカードに残せます。2 枚目の差し込み口（TF2）に入れます。ないなら、OS のカードに記録できます。'],
             ['車の USB 電源とケーブル', '長く走る時に充電します。本体の電池でも動きます。'],
             ['固定するもの', '走行中に動かないようにします。前の見通しとエアバッグのじゃまにならない所に付けてください。'],
@@ -244,7 +243,7 @@ const ja: Start = {
     },
   ],
   own: {
-    title: '作者が使っているもの', text: `下のリンクは、作った会社${amazon.on ? 'と Amazon ' : ''}のページです。`,
+    title: '作者が使っているもの', text: '下のリンクは、作った会社のページです。',
     handheld: '車で使っている本体です。横長で、画面は 4 インチ、640×480。名前が RG40XX H かを、買う前に確かめてください。RG40XX V や RG35XX では動きません。',
     gps: '1 秒に 25 回、位置と G を送ってくる、裸の基板です。流れる電気が少なすぎて、スマホ用のモバイルバッテリーは自動で切れました。作者は乾電池 3 本の箱を使っています。',
     obd: '車の OBD2 の差し込み口に付けて、エンジンの値を読みます。',

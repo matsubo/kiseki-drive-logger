@@ -2,7 +2,7 @@
 // Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
 import Page from '../../components/Page.astro';
 import Sections from '../../components/Sections.astro';
-import { amazon, gear, posts, sold } from '../../gear';
+import { amazon, gear, posts } from '../../gear';
 import { start } from '../../start';
 import { languages } from '../../text';
 
@@ -36,7 +36,6 @@ const s = start[lang], own = s.own;
           <dd>
             {own[one.id]}<br /><a href={one[lang]}>{own.shop}</a>
             {post && <><br /><a href={post} hreflang="ja">{own.about}</a></>}
-            {lang === 'ja' && <Fragment set:html={sold(one.id)} />}
           </dd>
         );
       })}

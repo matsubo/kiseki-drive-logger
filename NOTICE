@@ -64,6 +64,8 @@ The text is in Barlow-OFL.txt beside the fonts.
 M PLUS 1 (site/src/assets/fonts, subsets, and the letters on the drawings site/src/assets/handheld.svg and top-edge.svg; not in
 the app): Copyright 2021 The M+ FONTS Project Authors (https://github.com/coz-m/MPLUS_FONTS), SIL Open Font License 1.1. The
 text is in site/public/fonts/MPLUS1-OFL.txt.
+remark-affiliate-card (the look of the product cards, in the styles of the site; not in the app): MIT License.
+https://www.npmjs.com/package/remark-affiliate-card
 Material Design Icons (rocknix/fonts/mdi-subset.ttf, a subset): Pictogrammers, Apache License 2.0. The texts are in
 Apache-2.0.txt and MDI-LICENSE.txt beside the font.
 

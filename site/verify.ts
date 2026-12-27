@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { amazon, gear } from './src/gear';
 import { repository } from './src/open';
 import { dateOf, pages } from './src/pages';
+import products from './src/products.json';
 import { home } from './src/text';
 
 const site = 'https://kiseki-linux.teraren.com', dist = `${import.meta.dirname}/dist/`;
@@ -41,12 +42,13 @@ for (const [path, page] of built) {
   must(!page.querySelector('[style], style, script:not([type="application/ld+json"])'), at('inline style or script, which the policy forbids'));
   must(page.querySelectorAll('img').every((image) => image.getAttribute('alt') && image.getAttribute('width') && image.getAttribute('height')), at('a picture without words or size'));
   must(page.querySelectorAll('img').every((image) => image.getAttribute('decoding') === 'sync'), at('a picture that WebKit may leave blank'));
+  must(page.querySelectorAll('.amazon-card img').every((image) => image.getAttribute('loading') === 'lazy' && image.getAttribute('src')!.startsWith(amazon.pictures)), at("a product's picture"));
   for (const node of page.querySelectorAll('[href], [src], [srcset]')) {
     const { href, src, srcset } = node.attributes;
     for (const link of [href, src, ...(srcset ?? '').split(',').map((one) => one.trim().split(' ')[0])]) {
       if (!link || link.startsWith('/v1/')) continue;
       const url = new URL(link, site + path);
-      if (url.origin !== site) { must(href && ['A', 'LINK'].includes(node.tagName) && !/\bstylesheet\b/.test(node.getAttribute('rel') ?? ''), at(`loads ${link}`)); continue; }
+      if (url.origin !== site) { must(node.tagName === 'IMG' && node.closest('.amazon-card') || href && ['A', 'LINK'].includes(node.tagName) && !/\bstylesheet\b/.test(node.getAttribute('rel') ?? ''), at(`loads ${link}`)); continue; }
       const to = built.get(url.pathname);
       must(to ?? files.has(url.pathname.slice(1)), at(`broken link ${link}`));
       if (to && url.hash) must(to.getElementById(url.hash.slice(1)), at(`no such place ${link}`));
@@ -96,20 +98,26 @@ if (missing.size) console.warn(`Not in the fonts: ${[...missing].join('')}`);
 const late = Object.values(home).flatMap((root) => lacks(built.get(root)!, ['latin', 'home']));
 if (late.length) console.warn(`The home page loads another file of letters for: ${late.join('')}`);
 
-// The links to Amazon stand on Japanese pages alone, each with tag, rel and label, below the notice.
+// The cards of products at Amazon stand on Japanese pages alone, one of each, with tag, rel and label, below the notice; no other link leads there.
 for (const [path, page] of built) {
-  const links = page.querySelectorAll('a[href*="amazon."]'), html = page.toString(), at = (what: string) => `${path}: ${what}`;
-  if (amazon.on && [home.ja, `${home.ja}start/`].includes(path)) for (const { asin } of gear) must(!asin || links.some((link) => link.getAttribute('href')!.includes(asin)), at(`no link to ${asin}`));
-  must(!links.length || !path.startsWith(home.en) && page.querySelectorAll('main .ads').length === 1 && html.indexOf(amazon.notice.split('<')[0]) < html.indexOf('amazon.co.jp'), at('links to Amazon without the notice above, or in English'));
-  for (const link of links)
-    must(link.getAttribute('href')!.endsWith(`?tag=${amazon.tag}`) && link.getAttribute('rel') === 'sponsored nofollow noopener' && link.nextElementSibling?.classList.contains('ad'), at(`${link.getAttribute('href')} without tag, rel or label`));
+  const cards = page.querySelectorAll('.amazon-card'), html = page.toString(), at = (what: string) => `${path}: ${what}`;
+  const wanted = amazon.on && [home.ja, `${home.ja}start/`].includes(path) ? gear.flatMap(({ asin }) => (asin ? [`https://www.amazon.co.jp/dp/${asin}?tag=${amazon.tag}`] : [])) : [];
+  must(same(page.querySelectorAll('a[href*="amazon."]').map((link) => link.getAttribute('href')), wanted) && cards.length === wanted.length, at('other links to Amazon than one card of each product'));
+  must(!cards.length || page.querySelectorAll('main .ads').length === 1 && html.indexOf(amazon.notice.split('<')[0]) < html.indexOf('amazon-card'), at('cards without the notice above'));
+  for (const card of cards) {
+    const rel = card.querySelector('a')?.getAttribute('rel')?.split(' ') ?? [];
+    must(['sponsored', 'nofollow', 'noopener'].every((word) => rel.includes(word)) && card.querySelector('a .amazon-card__kicker-tag')?.text === '広告', at('a card without rel or label'));
+    must(!card.querySelector('.amazon-card__readout, .amazon-card__rating') && !/[¥￥★]/.test(card.text), at('a card with a price or a rating'));
+  }
 }
+must(Object.values(products).every((one) => same(Object.keys(one), ['title', 'imageUrl', 'fetchedAt'])), 'products.json holds more than it may');
+must(readFileSync(`${import.meta.dirname}/../deploy/site/nginx.conf`, 'utf8').includes(`img-src 'self' ${amazon.pictures.slice(0, -1)};`), 'The policy in nginx.conf and the pictures of products');
 
 // Both languages say the same: the same places and pieces, and nothing left in Japanese.
 const pieces = ['h1', 'h2', 'h3', 'p', 'li', 'tr', 'td', 'dt', 'dd', 'pre', 'img', 'figure', 'svg text', 'a'];
 for (const { path } of pages) {
   const [ja, en] = [home.ja, home.en].map((root) => built.get(root + path)!);
-  ja.querySelectorAll('.ads').forEach((node) => node.remove()); // What Amazon demands stands on the Japanese page alone.
+  ja.querySelectorAll('.ads, .product').forEach((node) => node.remove()); // They stand on the Japanese page alone.
   must(same(ja.querySelectorAll('[id]').map((node) => node.id), en.querySelectorAll('[id]').map((node) => node.id)), `${path}: other places in English`);
   for (const piece of pieces) {
     const [mine, theirs] = [ja, en].map((page) => page.querySelectorAll(piece));
