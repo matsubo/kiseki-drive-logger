@@ -4,8 +4,8 @@
 /**
  * Cards of products at Amazon.co.jp, on the Japanese pages alone, one of each product on a page (components/Product.astro). They earn
  * the author money: a page with them says so above the first one and at each, as his agreement with Amazon demands. Switched off, no
- * page names Amazon. Their names and pictures come from Amazon by products.ts. Never write a price or a rating beside them: Amazon
- * wants none older than a day. No price of another shop either.
+ * page names Amazon. The pictures come from Amazon by products.ts, the names are our own. Never write a price, a rating or a text of
+ * Amazon beside them: it wants none older than a day. No price of another shop either.
  * The tag is the author's own: a copy of this site must put in its own or switch the cards off.
  */
 export const amazon = {

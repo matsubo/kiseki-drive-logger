@@ -42,6 +42,5 @@
   .product .product-obd .amazon-card__media { flex-basis: var(--aff-media-size); border-right: 1px solid var(--aff-border); border-bottom: 0; }
 }
 @media (max-width: 22.5rem) {
-  .product .amazon-card__cta { white-space: normal; }
   .product .product-obd { --aff-media-size: 4.5rem; }
 }

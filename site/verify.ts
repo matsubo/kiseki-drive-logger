@@ -107,10 +107,11 @@ for (const [path, page] of built) {
   for (const card of cards) {
     const rel = card.querySelector('a')?.getAttribute('rel')?.split(' ') ?? [];
     must(['sponsored', 'nofollow', 'noopener'].every((word) => rel.includes(word)) && card.querySelector('a .amazon-card__kicker-tag')?.text === '広告', at('a card without rel or label'));
+    must(gear.some(({ name, kind = '' }) => [card.querySelector('.amazon-card__title')?.text, card.querySelector('img')?.getAttribute('alt') ?? name + kind].every((said) => said === name + kind)), at('a card with another name than ours'));
     must(!card.querySelector('.amazon-card__readout, .amazon-card__rating') && !/[¥￥★]/.test(card.text), at('a card with a price or a rating'));
   }
 }
-must(Object.values(products).every((one) => same(Object.keys(one), ['title', 'imageUrl', 'fetchedAt'])), 'products.json holds more than it may');
+must(Object.values(products).every((one) => same(Object.keys(one), ['imageUrl', 'fetchedAt'])), 'products.json holds more than it may');
 must(readFileSync(`${import.meta.dirname}/../deploy/site/nginx.conf`, 'utf8').includes(`img-src 'self' ${amazon.pictures.slice(0, -1)};`), 'The policy in nginx.conf and the pictures of products');
 
 // Both languages say the same: the same places and pieces, and nothing left in Japanese.

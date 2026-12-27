@@ -14,11 +14,10 @@ interface Props {
 const { id } = Astro.props;
 const one = gear.find((thing) => thing.id === id);
 if (!one?.asin) throw new Error(`No product ${id}`);
-const { title, imageUrl } = products[one.asin as keyof typeof products] ?? { title: '', imageUrl: '' };
 const card = renderAmazonCard(
-  { url: `https://www.amazon.co.jp/dp/${one.asin}?tag=${amazon.tag}`, asin: one.asin, title: title || one.name, image: imageUrl },
+  { url: `https://www.amazon.co.jp/dp/${one.asin}?tag=${amazon.tag}`, asin: one.asin, title: one.name + (one.kind ?? ''), image: products[one.asin as keyof typeof products]?.imageUrl },
   {},
-  { kicker: '広告', cta: `Amazon で見る${one.kind ?? ''}`, frameClass: `product-${id}` },
+  { kicker: '広告', cta: 'Amazon で見る', frameClass: `product-${id}` },
   // Decoded with the page, as all pictures of the site (Shot.astro): without it WebKit does not paint them. They are square.
 ).replace('<img ', '<img width="500" height="500" decoding="sync" ');
 ---
