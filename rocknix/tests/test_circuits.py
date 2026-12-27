@@ -112,6 +112,44 @@ class CircuitTests(unittest.TestCase):
         ui.hub.samples.put((when, dict(racebox_connected=True, fix='3D', hacc_m=hacc, lat=lat, lon=lon), None))
         ui.hub.apply(ui.tm, ui.estimator, when, ui._fix)
 
+    def lap(self, when, speed=60, metres=None):
+        """From before the line round to it again, or `metres` past it."""
+        course = self.ui.timer.course
+        for s in range(-21, (int(course.length_m) if metres is None else metres) + 6, 5):
+            self.fix(course, s, when + s / speed)
+
+    def test_the_days_best_and_delta_go_on_into_the_next_heat_until_x(self):
+        ui, folder = self.ui, self.config / 'card' / 'drive-logs'
+        folder.parent.mkdir()
+        day = [1_798_000_000.0]
+        self.enterContext(patch('drive_mode_ui.destination', return_value=(folder, None)))
+        self.enterContext(patch.object(DriveModeUI, 'utc_now', property(lambda ui: day[0])))
+        ui.hub.start()
+        ui._change_log(0, True)
+        self.lap(100)
+        best = ui.timer.best
+        self.assertIsNotNone(best)
+        ui._change_log(0, False)
+        self.assertEqual((ui.timer.lap_no, ui.timer.last, ui.timer.best), (0, None, best))
+        day[0] += 1200
+        ui._change_log(0, True)
+        self.lap(5000, 50, 500)
+        self.assertGreater(ui.timer.delta(), 0)  # In the first lap of the second heat.
+        ui._enter(1, 0)
+        ui.act('X')
+        self.assertEqual((ui.timer.best, ui.timer.best_trace), (None, []))
+        self.lap(6000)
+        ui._change_log(0, False)
+        self.assertIsNotNone(ui.timer.best)
+        day[0] += 86400
+        ui._change_log(0, True)
+        self.assertIsNone(ui.timer.best)  # Another day.
+        self.lap(9000)
+        ui._enter(1, 4)
+        ui.act('DOWN')
+        ui.act('A')
+        self.assertIsNone(ui.timer.best)  # Another course.
+
     def test_missing_or_low_accuracy_cannot_bridge_timing_line(self):
         ui = self.ui
         for i, hacc in enumerate((None, 2.6)):

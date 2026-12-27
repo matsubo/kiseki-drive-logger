@@ -293,6 +293,16 @@ class LapTimer:
         self.reset()
 
     def reset(self) -> None:
+        self.earlier: List[Lap] = []  # The timed laps of the heats before.
+        self.best_trace: List[Tuple[float, float]] = []
+        self._begin()
+
+    def next_heat(self) -> None:
+        """The laps count anew; the best so far and its line stay to compare with."""
+        self.earlier += [lap for lap in self.laps if lap.time is not None]
+        self._begin()
+
+    def _begin(self) -> None:
         self.laps: List[Lap] = []
         self.lap_no = 0  # 0 = out lap, timing starts at the first line crossing
         self.lap_start = None
@@ -301,13 +311,12 @@ class LapTimer:
         self.cur_sectors: List[Optional[float]] = []
         self.valid = True
         self.trace: List[Tuple[float, float]] = []
-        self.best_trace: List[Tuple[float, float]] = []
         self.last_s = None
         self.now = 0.0
 
     @property
     def best(self) -> Optional[Lap]:
-        timed = [lap for lap in self.laps if lap.time is not None]
+        timed = self.earlier + [lap for lap in self.laps if lap.time is not None]
         return min(timed, key=lambda lap: lap.time) if timed else None
 
     @property
@@ -315,7 +324,7 @@ class LapTimer:
         return self.laps[-1] if self.laps else None
 
     def best_sector(self, i: int) -> Optional[float]:
-        times = [lap.sectors[i] for lap in self.laps if lap.time is not None and lap.sectors[i] is not None]
+        times = [lap.sectors[i] for lap in self.earlier + self.laps if lap.time is not None and lap.sectors[i] is not None]
         return min(times) if times else None
 
     @property

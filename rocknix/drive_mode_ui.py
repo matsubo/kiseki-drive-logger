@@ -41,7 +41,7 @@ from dm_open import CHORD_HOLD_S, END_HOLD_S, PAUSE_ENDS_S, OpenSession
 from dm_smooth import Readouts
 from dm_sessions import CONFIRM_DELAY, SessionBrowser, count_runs
 from dm_sound import Speaker
-from dm_stats import UNITS, Stats
+from dm_stats import UNITS, Stats, day_of
 from dm_timing import PositionTimer, project_pass
 from dm_model import GearEstimator, GearSetup, LapTimer, Telemetry, load_courses
 from dm_obd import FIELDS as OBD_FIELDS
@@ -314,6 +314,7 @@ class DriveModeUI:
             self.notice = WAITING
         self._ending = False  # That the pause ends it soon was said.
         self._lap_cut = False  # Some of the lap under way was driven in a pause.
+        self._lap_day = None  # The day (dm_stats.day_of) of the newest lap.
         self._card_went = False  # The card was seen to be missing, while stopped.
         self._waited = self.notice is WAITING  # For its card: said once rows are written again.
         self._warned = False  # That the note cannot be written.
@@ -648,11 +649,18 @@ class DriveModeUI:
                 self.tell('記録を終了しました', done if saved else '記録エラー・カードを確認', T.warn, sound='double')
         self.history.folder, self.history.device = folder, device
         self._coach_gate()
-        self.timer.reset()
-        self.position = PositionTimer(self.timer.course, self.timer)
+        self._next_heat()
         if not saved:
             self.say('記録エラー・カードを確認')
         return saved
+
+    def _next_heat(self):
+        """The laps count anew. The day's best on this course stays, with DELTA against it, until X."""
+        if self._lap_day == day_of(self.utc_now):
+            self.timer.next_heat()
+        else:
+            self.timer.reset()
+        self.position = PositionTimer(self.timer.course, self.timer)
 
     def _pause(self):
         """Nothing is written from here until he goes on, whatever is received."""
@@ -1553,8 +1561,10 @@ class DriveModeUI:
             self.ghost.fix(tm, self.hub.seen['racebox'])
         previous, began = self.timer.last, self.timer.lap_start
         self.progress['circuit'] = self.position.update(tm.lat, tm.lon, when, tm.lap_fix, tm.speed_gnss)
-        if self.timer.last is not previous and not self._lap_cut:
-            self.hub.log.lap(self.timer.last)  # A lap with a pause in it is timed, and no part of the recording.
+        if self.timer.last is not previous:
+            self._lap_day = day_of(self.utc_now)
+            if not self._lap_cut:
+                self.hub.log.lap(self.timer.last)  # A lap with a pause in it is timed, and no part of the recording.
         self._lap_cut = self.open.paused or self._lap_cut and self.timer.lap_start == began
         if self.mode.key == 'touge' and self.panel.key == 'course':
             self._locate_pass()  # Shown there alone, and located again as it opens.

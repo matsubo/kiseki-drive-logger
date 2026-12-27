@@ -128,6 +128,28 @@ class PositionTests(unittest.TestCase):
         self.assertTrue(self.timer.valid)
         self.assertLess(self.timer.delta(), 0)
 
+    def test_another_heat_counts_anew_against_the_best_so_far_until_it_is_reset(self):
+        length = LOOP.length_m
+        for s in range(-10, round(length) + 11, 10):
+            self.sample(s, 1 + s / 10)
+        best = self.timer.best
+        self.timer.next_heat()
+        self.position = PositionTimer(LOOP, self.timer)
+        self.assertEqual((self.timer.lap_no, self.timer.laps, self.timer.last, self.timer.elapsed), (0, [], None, None))
+        for s in range(-10, 501, 10):
+            self.sample(s, 1000 + s / 8)
+        self.assertAlmostEqual(self.timer.delta(), 500 / 8 - 500 / 10, places=5)  # From its first lap on.
+        for s in range(510, round(length) + 11, 10):
+            self.sample(s, 1000 + s / 8)
+        self.assertEqual(self.timer.last.number, 1)
+        self.assertIs(self.timer.best, best)  # The slower lap takes neither the best nor its line.
+        self.assertAlmostEqual(self.timer.best_sector(0), 46)
+        for s in range(round(length) + 20, round(2 * length) + 11, 10):
+            self.sample(s, 1000 + length / 8 + (s - length) / 12)
+        self.assertIs(self.timer.best, self.timer.last)
+        self.timer.reset()
+        self.assertEqual((self.timer.best, self.timer.best_trace, self.timer.best_sector(0)), (None, [], None))
+
     def test_invalid_fix_cannot_bridge_start_even_with_coordinates(self):
         self.sample(-12, 0)
         self.assertIsNone(self.position.update(*LOOP.latlon_at(-4), 0.8, False))
