@@ -1,0 +1,83 @@
+KISEKI Drive Logger
+Copyright (C) 2026 suisupokun
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program: LICENSE in the source,
+licenses/GPL-3.0.txt in the ZIP. If not, see <https://www.gnu.org/licenses/>.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+
+Additional terms (section 7 of the GPL, version 3)
+--------------------------------------------------
+These terms supplement the license for all material in this program by @suisupokun (suisupokun). They do not cover the
+parts and data by others that are listed below them.
+
+1. Origin (7(c)). Do not misrepresent the origin of this program. A modified version must be marked clearly as changed,
+   in its documentation and where it shows its name and version.
+2. Names and logo (7(e)). No right under trademark law is granted to use "KISEKI", "KISEKI Drive Logger" or the KISEKI
+   logo as the name or mark of a modified version. You may say truthfully that a version is based on KISEKI Drive
+   Logger. Unmodified copies may keep the name and the logo, and so may a copy that is changed only to prepare a
+   contribution to this project.
+3. The author's name (7(d), 7(b)). The name @suisupokun may not be used to advertise or endorse a modified version. The
+   copyright and author notices must be preserved.
+
+You need not ask for permission to use, change, pass on or sell this program under the license and these terms.
+
+
+Parts and data by others
+------------------------
+The parts below are by others, or are data under their own licence. Those licences stay as they are.
+
+
+Map data: Open Database License 1.0
+-----------------------------------
+rocknix/courses.json, rocknix/passes.json, rocknix/cameras.json, and rocknix/tests/fixtures/web-layouts.json in the
+source: (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright. These databases are made from
+OpenStreetMap and are available under the Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/,
+not under the GPL.
+
+Timing lines of ten circuit layouts in rocknix/courses.json (each names its source in start_source): made by KISEKI
+from the tiles "Seamless photo" of the Geospatial Information Authority of Japan (GSI).
+Source: GSI Tiles, https://maps.gsi.go.jp/development/ichiran.html
+出典：地理院タイル「全国最新写真（シームレス）」（国土地理院）をもとに KISEKI 作成
+
+
+OBD formulas: Creative Commons Attribution-ShareAlike 4.0
+---------------------------------------------------------
+rocknix/dm_pids.py: formulas from OBDb, https://github.com/OBDb/SAEJ1979, and from "OBD-II PIDs" in Wikipedia,
+https://en.wikipedia.org/wiki/OBD-II_PIDs, both under CC BY-SA 4.0,
+https://creativecommons.org/licenses/by-sa/4.0/. Changed: written as Python, checked against each other, with
+Japanese names. This file as a whole is under the GNU General Public License, version 3, as CC BY-SA 4.0 allows.
+
+
+Fonts and icons
+---------------
+Barlow (rocknix/fonts): Copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1.
+The text is in Barlow-OFL.txt beside the fonts.
+M PLUS 1 (site/src/assets/fonts, subsets, and the letters on the drawings site/src/assets/handheld.svg and top-edge.svg; not in
+the app): Copyright 2021 The M+ FONTS Project Authors (https://github.com/coz-m/MPLUS_FONTS), SIL Open Font License 1.1. The
+text is in site/public/fonts/MPLUS1-OFL.txt.
+Material Design Icons (rocknix/fonts/mdi-subset.ttf, a subset): Pictogrammers, Apache License 2.0. The texts are in
+Apache-2.0.txt and MDI-LICENSE.txt beside the font.
+
+
+What the app runs on: kiseki-runtime.squashfs, a separate download
+------------------------------------------------------------------
+Python: Python Software Foundation License.
+bleak, dbus-fast: MIT License.
+pygame-ce, and fluidsynth, mpg123 and libsndfile in it: GNU Lesser General Public License 2.1. Their source, and how
+they were built, is at https://kiseki-linux.teraren.com/en/sources/.
+gcem, headers that fluidsynth is built with: Apache License 2.0.
+The licence texts of these, and of the smaller libraries in them, are in the folder "licenses" inside that file.
+deploy/rocknix/pygame-ce-2.5.8-build.tar.gz in the source is the build recipe of pygame-ce, LGPL 2.1.
+
+
+RaceBox, OBDLink, Anbernic, Swift Sport and other names are trademarks of their owners, with whom this project is not
+affiliated.

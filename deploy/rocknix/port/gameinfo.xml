@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./KISEKI.sh</path>
+    <name>KISEKI Drive Logger</name>
+    <desc>A drive logger and lap timer for closed courses, with instruments from OBD and a RaceBox GPS. Works without an account and without a network.</desc>
+    <developer>@suisupokun</developer>
+    <publisher>@suisupokun</publisher>
+    <genre>Utility</genre>
+    <image>./kiseki/screenshot.png</image>
+  </game>
+</gameList>

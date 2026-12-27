@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+/build/
+/dist/
+.coverage*
+.env
+.env.*
+.DS_Store
+
+# Actual recordings, attachments and databases must stay outside the checkout.
+*.[cC][sS][vV]
+*.[vV][bB][oO]
+*.[gG][pP][xX]
+*.db
+*.db-*
+*.sqlite*
+*.log
+
+# Only the reviewed synthetic legacy session.
+!/tests/fixtures/legacy/racebox-demo.csv
+!/tests/fixtures/legacy/racebox-demo.laps.csv
+!/tests/fixtures/legacy/racebox-demo.obd.csv
+!/tests/fixtures/legacy/racebox-demo.vbo
+!/tests/fixtures/legacy/racebox-demo.20000102.vbo

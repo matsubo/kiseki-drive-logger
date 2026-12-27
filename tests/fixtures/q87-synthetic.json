@@ -1,0 +1,48 @@
+{
+  "schema": "glt.q87/1", "phase": "synthetic", "product_revision": 1,
+  "operator": 1, "reviewer": 2,
+  "setup": {"os": 1, "hardware": 1, "medium": 1, "configuration": 1, "load": 1, "power": 1,
+            "input_revision": 1, "reference_revision": 1, "deadline_ms": 1000, "freshness_ms": 100},
+  "incidents": [],
+  "trials": [
+    {"number": 1, "item": "startup", "issue": 4, "data": {
+      "boot": "cold", "fix_ms": [500, 3500], "storage_ms": [500, 1500], "recordable_ms": 2000}},
+    {"number": 2, "item": "startup", "issue": 4, "data": {
+      "boot": "restart", "fix_ms": [50, 500], "storage_ms": [100, 1200], "recordable_ms": 1500}},
+    {"number": 3, "item": "ui", "issue": 4, "data": {
+      "window_ms": 100, "record": {"frames_ms": [30, 60, 90], "buttons": [[10, 0], [80, 2]]},
+      "web": {"frames_ms": [50, 90], "buttons": [[10, 0], [80, null]]}}},
+    {"number": 4, "item": "timing", "issue": 1, "data": {
+      "device": {"run": "A", "line": 1, "direction": "ccw", "lap": 3, "closed": true, "valid": true, "interval_ms": [100, 60097]},
+      "reference": {"run": "A", "line": 1, "direction": "ccw", "lap": 3, "closed": true, "valid": true, "interval_ms": [200, 60200]}}},
+    {"number": 5, "item": "timing", "issue": 1, "data": {
+      "device": {"run": "A", "line": 1, "direction": "ccw", "lap": 4, "closed": true, "valid": true, "interval_ms": [60097, 120102]},
+      "reference": {"run": "A", "line": 1, "direction": "ccw", "lap": 4, "closed": true, "valid": true, "interval_ms": [60200, 120200]}}},
+    {"number": 6, "item": "loss", "issue": 3, "data": {
+      "device": 1, "channel": 1, "epoch": 1, "period_ms": 40,
+      "input": ["save", "save", "save", "save", "save"], "reread": [1, 2, 4, 5]}},
+    {"number": 7, "item": "reconnect", "issue": 2, "data": {
+      "device": 1, "link_ms": 100, "samples_ms": [[110, 120, false], [230, 250, true]]}},
+    {"number": 8, "item": "reconnect", "issue": 2, "data": {
+      "device": 1, "link_ms": 900, "samples_ms": [[980, 1000, true]]}},
+    {"number": 9, "item": "reconnect", "issue": 2, "data": {
+      "device": 1, "link_ms": 250, "samples_ms": [[300, 500, true]]}},
+    {"number": 10, "item": "recovery", "issue": 3, "data": {
+      "mode": "shutdown", "read_ms": 500, "committed": 4, "open_lap": false, "lap_after": "COMPLETE",
+      "device": 1, "channel": 1, "epoch": 1, "period_ms": 40,
+      "input": ["save", "save", "save", "save"], "reread": [1, 2, 3, 4]}},
+    {"number": 11, "item": "recovery", "issue": 3, "data": {
+      "mode": "cut", "read_ms": 1250, "committed": 3, "open_lap": true, "lap_after": "INVALID",
+      "device": 1, "channel": 1, "epoch": 1, "period_ms": 40,
+      "input": ["save", "save", "save", "save", "save"], "reread": [1, 2, 3]}},
+    {"number": 12, "item": "battery", "issue": 4, "data": {
+      "interval_ms": [100, 5400100], "start_pct": 90, "end_pct": 65, "brightness_pct": 60,
+      "devices": [1, 2], "network": "local", "stop": "scheduled"}},
+    {"number": 13, "item": "evidence", "issue": 1, "data": {
+      "source": {"calculation": 1, "run": "A", "lap": 3, "sector": 1, "value_ms": 20000},
+      "cited": {"calculation": 1, "run": "A", "lap": 3, "sector": 1, "value_ms": 20000}}},
+    {"number": 14, "item": "evidence", "issue": 1, "data": {
+      "source": {"calculation": 1, "run": "B", "lap": 3, "sector": 1, "value_ms": 20000},
+      "cited": {"calculation": 1, "run": "B", "lap": 4, "sector": 1, "value_ms": 20000}}}
+  ]
+}

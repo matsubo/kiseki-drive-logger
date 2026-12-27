@@ -1,0 +1,13 @@
+This file is created using RaceChrono Pro v10.1.3 ( http://racechrono.com/ ).
+Format,3
+Session title,"Fabricated, do not retain this title"
+Session type,Lap timing
+
+timestamp,fragment_id,lap_number,elapsed_time,distance_traveled,latitude,longitude,speed,speed,rpm
+unix time,,,s,m,deg,deg,m/s,m/s,rpm
+,,,,,100: gps,100: gps,100: gps,calc,300: canbus
+946771199.960000001,0,,0.000,0,-1.25,2.50,10,88,1200
+946771200.000000001,0,1,0.040,0.4,-1.25,2.500004,0,88,
+946771200.040000001,0,1,0.080,0.8,-1.25,2.500008,,88,1234
+946771200.600000001,0,2,0.640,1.2,-1.25,2.500012,12,88,1250
+946771200.640000001,1,,0.000,0,-1.25,2.500016,13,88,1300

@@ -1,0 +1,27 @@
+{
+    "version": 2,
+    "name": "kiseki.zip",
+    "items": [
+        "KISEKI.sh",
+        "kiseki"
+    ],
+    "items_opt": null,
+    "attr": {
+        "title": "KISEKI Drive Logger",
+        "desc": "A drive logger and lap timer for closed courses, with instruments from OBD and a RaceBox GPS. Works without an account and without a network.",
+        "inst": "Ready to run. The first start fetches Python and pygame-ce (about 25 MB) once, so connect to Wi-Fi first.",
+        "genres": [
+            "other"
+        ],
+        "porter": [
+            "suisupokun"
+        ],
+        "image": {},
+        "rtr": true,
+        "runtime": null,
+        "reqs": [],
+        "arch": [
+            "aarch64"
+        ]
+    }
+}

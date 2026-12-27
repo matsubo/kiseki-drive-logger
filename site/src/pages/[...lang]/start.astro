@@ -1,0 +1,46 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import Page from '../../components/Page.astro';
+import Sections from '../../components/Sections.astro';
+import { amazon, gear, posts, sold } from '../../gear';
+import { start } from '../../start';
+import { languages } from '../../text';
+
+export const getStaticPaths = languages;
+const { lang } = Astro.props;
+const s = start[lang], own = s.own;
+---
+<Page {lang} path="start/" title={s.title}>
+  <p class="lead" set:html={s.short.lead} />
+  <div class="short">
+    <div>
+      <h2>{s.short.buy}</h2>
+      <ul>{s.short.things.map(([name, words]) => <li><b>{name}</b><br />{words}</li>)}</ul>
+      <p>{s.short.also}</p>
+    </div>
+    <div>
+      <h2>{s.short.how}</h2>
+      <ol>{s.sections.filter((one) => one.short).map((one) => <li><a href={`#${one.id}`}>{one.short}</a></li>)}</ol>
+    </div>
+  </div>
+  {amazon.on && lang === 'ja' && <p class="small ads" set:html={amazon.notice} />}
+  <Sections sections={s.sections} />
+  <section class="text" id="own">
+    <h2>{own.title}</h2>
+    <p>{own.text}</p>
+    <dl>
+      {gear.map((one) => {
+        const post = one.id === 'handheld' ? undefined : posts[one.id];
+        return (
+          <dt>{one.name}</dt>
+          <dd>
+            {own[one.id]}<br /><a href={one[lang]}>{own.shop}</a>
+            {post && <><br /><a href={post} hreflang="ja">{own.about}</a></>}
+            {lang === 'ja' && <Fragment set:html={sold(one.id)} />}
+          </dd>
+        );
+      })}
+      <dt>{own.case.split(/[。,]/)[0]}</dt><dd>{own.case}<br /><a href={posts.case} hreflang="ja">{own.about}</a></dd>
+    </dl>
+  </section>
+</Page>

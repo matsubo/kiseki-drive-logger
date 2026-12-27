@@ -1,0 +1,14 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import { home, text, type Lang } from '../text';
+
+/** The line of links between the areas of functions. */
+interface Props {
+  lang: Lang;
+  /** The one that is open. */
+  id?: string;
+}
+const { lang, id } = Astro.props;
+const { title, groups } = text[lang].what;
+---
+<nav aria-label={title}><ul class="links">{groups.map((group) => <li><a href={`${home[lang]}features/${group.id}/`} aria-current={group.id === id ? 'page' : undefined}>{group.name}</a></li>)}</ul></nav>

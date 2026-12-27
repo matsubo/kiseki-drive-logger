@@ -1,0 +1,33 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import type { Block } from '../blocks';
+import Facts from './Facts.astro';
+import Shot from './Shot.astro';
+
+interface Props {
+  blocks: Block[];
+}
+---
+{Astro.props.blocks.map((block) => {
+  if (typeof block === 'string') return <p set:html={block} />;
+  if ('steps' in block) return (
+    <ol class="steps">{block.steps.map(([action, about, screen, alt]) => (
+      <li class:list={{ shown: screen }}><div><p set:html={action} />{about && <div class="about" set:html={about} />}</div>{screen && <Shot name={screen} alt={alt!} />}</li>
+    ))}</ol>
+  );
+  if ('list' in block) return <ul>{block.list.map((html) => <li set:html={html} />)}</ul>;
+  if ('facts' in block) return <Facts facts={block.facts} />;
+  if ('note' in block) return <p class="note" set:html={block.note} />;
+  if ('heading' in block) return <h3 id={block.id}>{block.heading}</h3>;
+  if ('code' in block) return <>{block.about && <p set:html={block.about} />}<pre tabindex="0"><code>{block.code}</code></pre></>;
+  if ('screen' in block) return <div class="shown"><p set:html={block.text} /><Shot name={block.screen} alt={block.alt} /></div>;
+  if ('groups' in block) return <div class="groups">{block.groups.map(([sign, name, items]) => <div><h3><span aria-hidden="true">{sign}</span> {name}</h3><ul>{items.map((item) => <li>{item}</li>)}</ul></div>)}</div>;
+  // The id is inside, not on the details: only so does a link to it open them.
+  if ('more' in block) return <details><summary>{block.more}</summary><div class="text" id={block.id}><Astro.self blocks={block.blocks} /></div></details>;
+  return (
+    <table>
+      <thead><tr>{block.head.map((html) => <th scope="col" set:html={html} />)}</tr></thead>
+      <tbody>{block.rows.map(([first, ...rest]) => <tr><th scope="row" set:html={first} />{rest.map((html, i) => <td data-label={block.head[i + 1]} set:html={html} />)}</tr>)}</tbody>
+    </table>
+  );
+})}

@@ -1,0 +1,22 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import Page from '../../components/Page.astro';
+import Sections from '../../components/Sections.astro';
+import { guide } from '../../guide';
+import { published } from '../../release';
+import { languages, text } from '../../text';
+
+export const getStaticPaths = languages;
+const { lang } = Astro.props;
+const t = text[lang], g = guide[lang];
+---
+<Page {lang} path="install/" title={g.title}>
+  <div class="text">
+    <p class="lead" set:html={g.answer} />
+    {published
+      ? <p><a class="button" href={`/v1/${published.app.url}`} download="kiseki.zip">{t.install.zip}</a></p><p class="small">{t.install.version}<time datetime={published.date}>{published.date}</time></p>
+      : <p><b>{t.notYet}</b><br />{t.install.notYet}</p>}
+    <p class="note" set:html={g.before} />
+  </div>
+  <Sections sections={g.sections} />
+</Page>

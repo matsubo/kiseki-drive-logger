@@ -1,0 +1,17 @@
+[Unit]
+Description=RG40XX H internal LCD idle timer
+After=local-fs.target
+ConditionPathExists=/storage/.config/glt-display-idle.py
+
+[Service]
+Environment=GLT_IDLE_SECONDS=300
+ExecStart=/usr/bin/python3 -I -B -S /storage/.config/glt-display-idle.py
+ExecStopPost=-/usr/bin/swaymsg -s /run/0-runtime-dir/sway-ipc.0.sock -q output DSI-1 power on
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=5
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

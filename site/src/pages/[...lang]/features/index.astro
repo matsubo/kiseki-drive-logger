@@ -1,0 +1,28 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import Page from '../../../components/Page.astro';
+import Shot from '../../../components/Shot.astro';
+import { home, languages, text } from '../../../text';
+
+export const getStaticPaths = languages;
+const { lang } = Astro.props;
+const t = text[lang];
+---
+<Page lang={lang} path="features/" title={t.what.title} wide>
+  <p class="lead">{t.what.of}</p>
+  <div class="functions">
+    {t.what.groups.map(({ id, name, line, shots }) => {
+      const at = `${home[lang]}features/${id}/`;
+      return (
+        <div class="function">
+          <Shot name={shots[0][0]} alt={shots[0][3]} />
+          <div>
+            <h2><a href={at}>{name}</a></h2>
+            <p>{line}</p>
+            <ul class="links small">{shots.map(([shot, title]) => <li><a href={`${at}#${shot}`}>{title}</a></li>)}</ul>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</Page>

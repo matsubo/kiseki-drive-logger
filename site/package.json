@@ -1,0 +1,22 @@
+{
+  "name": "kiseki-linux-site",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "dev": "bun --bun astro dev",
+    "check": "bun --bun astro check",
+    "build": "bun --bun astro build",
+    "verify": "bun verify.ts"
+  },
+  "dependencies": {
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/bun": "^1.5.0",
+    "node-html-markdown": "^2.0.0",
+    "node-html-parser": "^9.0.23",
+    "typescript": "6"
+  }
+}

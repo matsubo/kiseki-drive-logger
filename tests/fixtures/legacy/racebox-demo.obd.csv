@@ -1,0 +1,3 @@
+received_utc,rpm,speed_kmh,coolant_c,oil_c,baro_kpa,map_kpa,intake_c,throttle_pct,voltage_v
+2000-01-02T00:00:00.120000Z,750,,,,,,,,
+2000-01-02T00:00:00.130000Z,,0,,,,,,,

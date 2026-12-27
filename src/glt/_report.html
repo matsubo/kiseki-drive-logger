@@ -1,0 +1,302 @@
+<!doctype html>
+<!-- Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>キセキアプリ / Lap analysis</title>
+<style>
+:root {color-scheme:dark;--base:#0b0f12;--surface:#12181d;--line:#2a343a;--fg:#f2f6f8;--muted:#a4b1b9;--acid:#cdf959;--mono:'SFMono-Medium','Menlo','Consolas',monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--fg);font:14px 'Avenir Next','Hiragino Sans','Yu Gothic',sans-serif;font-variant-numeric:tabular-nums}
+main{--pad:clamp(12px,2.6vw,44px);height:100svh;min-height:460px;max-width:1760px;margin:auto;padding:0 var(--pad);display:grid;grid-template-rows:auto auto auto minmax(125px,1fr) auto auto}
+header,nav,.readouts,footer,.seg,.pair,.title,button,.legend,dialog footer{display:flex;align-items:center}
+button{background:none;color:inherit;font:inherit;border:0;padding:0;justify-content:center;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:hover:not(:disabled){color:white;background:#ffffff0d}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--acid);outline-offset:-2px}
+header{gap:14px;min-height:clamp(60px,9vh,88px);border-bottom:1px solid var(--line)}.title{gap:14px;margin-right:auto}
+.logo{font:bold italic 28px 'Avenir Next',sans-serif;letter-spacing:-2px;color:var(--acid);display:flex;align-items:center;gap:7px}.logo:before{content:'';height:.69em;width:.48em;background:linear-gradient(90deg,currentColor 42%,transparent 42% 58%,currentColor 58%);transform:skew(-20deg)}
+h1{font-size:16px;letter-spacing:.14em;margin:0;font-weight:650}.tag{font:11px var(--mono);color:var(--muted);border:1px solid #43505a;border-radius:3px;padding:3px 6px;letter-spacing:.1em}
+header button{gap:9px;padding:7px 10px;border-radius:5px;font:600 clamp(15px,1.65vw,25px) var(--mono)}header small{font:600 12px var(--mono);color:var(--acid)}
+#reference{font-size:clamp(14px,1.4vw,20px);color:#ccd5db;border:1px solid var(--line)}#reference small{color:var(--muted)}#reference:before,.dash:before{content:'';width:20px;border-top:2px dashed currentColor}
+#reference[aria-pressed=false]{opacity:.55;text-decoration:line-through}#reference[hidden]{display:none}#primary:after{content:'⇄';font:18px sans-serif;color:var(--muted)}#primary:disabled{opacity:1}#primary:disabled:after{display:none}
+nav{justify-content:space-between;border-bottom:1px solid var(--line);gap:12px}
+#presets{display:flex;gap:clamp(4px,1.6vw,32px);align-items:stretch;height:clamp(46px,6.5vh,62px)}
+#presets button{font-size:14px;font-weight:600;color:var(--muted);padding:0 5px;border-bottom:2px solid transparent}
+#presets button[aria-pressed=true]{border-color:var(--acid);color:var(--acid)}#custom:after{content:'＋';font-size:13px;padding-left:4px}
+.seg{border:1px solid #344047;background:#0f1418;border-radius:5px;padding:2px}.seg button{border-radius:3px;color:var(--muted);font-size:13px;padding:4px 14px;font-weight:600}.seg button[aria-pressed=true]{background:#334149;color:white}
+.readouts{height:clamp(54px,7.5vh,75px);gap:18px;font:600 clamp(15px,1.6vw,24px) var(--mono)}.readouts small,.legend,.unit,footer,.hint{font:12px var(--mono);color:var(--muted)}
+.readouts small{letter-spacing:.08em;margin-right:7px}.legend{margin-right:auto;gap:8px;white-space:nowrap}.legend b{color:var(--focus);font-size:15px}.dash{display:inline-flex;align-items:center;gap:6px}.dash:before{width:15px}
+#delta.negative{color:#72e8c3}#delta.positive{color:#ff9279}#chart{position:relative;touch-action:none;cursor:crosshair;user-select:none;min-width:0}
+svg{display:block;overflow:visible}#chart svg{width:100%;height:100%;position:absolute;inset:0}svg text{font:12px var(--mono);fill:var(--muted)}.grid{stroke:#29343a;stroke-width:1;shape-rendering:crispEdges}.minor{stroke:#1c252b}.cursor{stroke:#eef5fc;stroke-width:1.2}.trace{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#table{font:clamp(15px,1.5vw,22px) var(--mono);margin-top:8px}.row{display:grid;grid-template-columns:27% 16% 13% 13% 13% 18%;align-items:center;text-align:right;width:100%;border-bottom:1px solid var(--line);padding:0 14px;min-height:clamp(39px,5.7vh,59px);color:#d6dfe5;border-left:3px solid transparent}
+.row.head{font-size:11px;letter-spacing:.1em;color:var(--muted);min-height:30px;background:var(--surface)}.row>span:first-child{text-align:left}.row[aria-pressed=true]{border-left-color:var(--key);background:color-mix(in srgb,var(--key) 7%,transparent);color:white}
+.name{display:flex;align-items:center;gap:12px;font:600 clamp(14px,1.2vw,19px) 'Hiragino Sans',sans-serif}.name i{color:var(--key);font:22px sans-serif}.val{color:var(--key);font-weight:700}.coverage{font-size:.82em;color:#b7c5cd}.bar{display:inline-block;width:35%;height:4px;margin-right:10px;vertical-align:middle;background:#334047}.bar b{display:block;background:var(--key);height:100%}
+footer{justify-content:space-between;gap:14px;min-height:clamp(36px,5.7vh,56px);font-size:12px}#detail{color:#d5dde2}kbd{font:inherit;color:#e0e9f0}
+dialog{background:#151e24;border:1px solid #43525c;color:var(--fg);width:min(510px,94%);border-radius:10px;padding:20px 22px}dialog::backdrop{background:#030609bb;backdrop-filter:blur(4px)}h2{font-size:19px;margin:0 0 6px}.hint{margin-bottom:12px}#options{display:grid;grid-template-columns:1fr 1fr;gap:6px}label{display:flex;align-items:center;gap:6px;background:#0e1419;padding:10px 8px;border-radius:4px}label:has(:disabled:not(:checked)){opacity:.5}input{accent-color:var(--acid);width:16px;height:16px}dialog footer{justify-content:flex-end;margin-top:12px}dialog button{padding:8px 16px;border:1px solid #495760;border-radius:4px}#apply{background:var(--acid);color:#0b1013;font-weight:bold}
+@media(max-width:960px){.title h1{display:none}.title,header,.readouts{gap:10px}header button{gap:5px;padding:5px 7px}#presets{gap:8px}#presets button{font-size:12px;padding:0 2px}.seg button{font-size:12px;padding:3px 9px}.legend,.readouts small,.unit,footer{font-size:11px}.legend b{font-size:13px}.row{padding:0 8px;grid-template-columns:27% 16% 13% 13% 13% 18%}.name{gap:6px}.name i{font-size:18px}.bar{width:22%;margin-right:5px}.dash{display:none}.readouts small{margin-right:4px}}
+@media(max-height:620px){header{min-height:44px}.logo{font-size:22px}#presets{height:37px}.readouts{height:38px}#table{margin-top:3px}.row{min-height:31px}.row.head{min-height:22px}footer{min-height:26px}dialog{padding:14px}label{padding:5px}}
+@media(max-width:700px){main{--pad:10px}.row.head{font-size:10px}#table{font-size:14px}.name{font-size:13px}.readouts{font-size:14px}.legend{gap:4px}.tag{font-size:10px}.legend .unit{display:none}svg text{font-size:11px}.bar{display:none}.hintkeys{display:none}}
+@media(max-width:580px){main{min-width:355px;min-height:590px}.tag,#reference:before,.unit{display:none}header{gap:2px}.logo{font-size:19px}header button,#reference{font-size:12px;padding:4px}header small{font-size:10px}nav{flex-wrap:wrap;gap:4px;padding-bottom:6px}#presets{width:100%;justify-content:space-between;gap:0}#presets button{font-size:11px}.row{grid-template-columns:27% 17% 14% 14% 14% 14%;padding:0 2px}.row.head{font-size:8px}.name{font-size:11px;gap:3px}#table{font-size:11px}.readouts{gap:6px;font-size:12px}.readouts small{display:block;font-size:9px}.legend{font-size:10px}.legend b{font-size:11px}footer{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="title"><div class="logo">キセキ</div><h1>LAP ANALYSIS</h1><span class="tag" id="origin"></span></div>
+  <button id="primary" title="表示する周を入れ替える"></button>
+  <button id="reference" title="比較周の破線を表示・非表示"></button>
+</header>
+<nav aria-label="表示設定"><div id="presets"></div><div class="seg"><button id="time">時間</button><button id="distance">距離</button></div></nav>
+<div class="readouts"><div class="legend" id="legend"></div><div id="location"></div><div id="clock"></div><div id="other"></div><div id="delta"></div></div>
+<div id="chart" tabindex="0" role="slider" aria-label="全項目の共通カーソル" aria-valuemin="0">
+  <svg role="img" aria-label="選択周の波形と比較周の破線"><g id="axes"></g><g id="lines"></g><g id="markers"></g></svg>
+</div>
+<section id="table" aria-label="選択周の統計">
+  <div class="row head"><span>CHANNEL</span><span>CURSOR</span><span>MIN</span><span>AVG</span><span>MAX</span><span>COVER</span></div>
+  <div id="rows"></div>
+</section>
+<footer><span id="detail"></span><span class="hintkeys"><kbd>↑ ↓</kbd> 項目　<kbd>← →</kbd> カーソル</span></footer>
+</main>
+<dialog id="picker">
+  <h2>Custom</h2><div class="hint">表示する項目を 1〜4 件選択</div><div id="options"></div>
+  <footer><button id="cancel">キャンセル</button><button id="apply">適用</button></footer>
+</dialog>
+<script type="application/json" id="payload">__LAP_DATA__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {laps} = JSON.parse($('payload').textContent);
+const keys = {
+  speed_kmh:['車速','km/h',1], rpm:['回転数','rpm',0], gear:['ギア','段',0], boost_bar:['ブースト','bar',2],
+  pedal_pct:['ペダル','%',1], throttle_pct:['スロットル','%',1], lon_g:['前後 G','g',2], lat_g:['横 G','g',2],
+  combined_g:['合成 G','g',2], coolant_c:['水温','℃',1], oil_c:['油温','℃',1], intake_c:['吸気温','℃',1]
+};
+const presets = {
+  Performance:['speed_kmh','rpm','gear','boost_bar'], Acceleration:['speed_kmh','pedal_pct','lon_g','boost_bar'],
+  Cornering:['speed_kmh','lat_g','lon_g','combined_g'], Engine:['coolant_c','oil_c','intake_c','boost_bar'],
+  Custom:Object.keys(keys).filter(k=>laps[0].channels[k]).slice(0,4)
+};
+const colors=['#58deee','#ffc65e','#c39aff','#ff7b65'], shapes=['○','△','□','◇'];
+const ns=1e9, missing='--';
+let current=laps[0], ref=laps[1], compare=!!ref, spatial=false;
+let preset=presets.Acceleration.every(k=>current.channels[k])?'Acceleration':'Custom';
+if (!presets.Custom.length) presets.Custom=['speed_kmh'];
+let selected=presets[preset], focus=0, position=current.duration_ns*.46, saved;
+let left, width, height, limit, scales;
+function format(key,v){
+  if(v==null)return missing;
+  const digits=keys[key][2], rounded=v.toFixed(digits);
+  return Number(rounded)===0?(0).toFixed(digits):rounded;
+}
+function clock(t){
+  if(t==null) return missing;
+  const ms=Math.round(t/1e6);
+  return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
+}
+function lapLabel(lap){return `<small>LAP ${String(lap.number).padStart(2,'0')}</small>${clock(lap.duration_ns)}`}
+const pressed=(el,active)=>el.setAttribute('aria-pressed',active);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+// Work inside just one uninterrupted segment. Only centerline coordinates and
+// their times may be interpolated; measured channels always use real samples.
+function lookup(runs,x,axis=0,kind='linear'){
+  if(x==null || !runs) return null;
+  for(const line of runs){
+    if(x<line[0][axis]) return null;
+    if(x>line.at(-1)[axis]) continue;
+    let lo=0, hi=line.length-1;
+    while(lo<hi){ const i=(lo+hi)>>1; if(line[i][axis]<x)lo=i+1;else hi=i; }
+    const b=line[lo], a=line[lo-1], y=1-axis;
+    if(b[axis]===x) return b[y];
+    if(kind==='linear') return a[y]+(b[y]-a[y])*(x-a[axis])/(b[axis]-a[axis]);
+    return kind==='gear'||x-a[axis]<=b[axis]-x?a[y]:b[y];
+  }
+  return null;
+}
+const at=(lap,key,t)=>lookup(lap?.channels[key]?.runs,t,0,key);
+const toTime=(lap,d)=>{const t=lookup(lap.progress,d,1);return t==null?null:Math.round(t)};
+const plotX=x=>left+width*x/limit;
+const plotY=(key,v)=>{const [lo,hi]=scales[keys[key][1]];return 8+height*(hi-v)/(hi-lo)};
+function ranges(){
+  const units={};
+  for(const k of selected){
+    const u=keys[k][1], values=units[u]??=[];
+    for(const lap of compare?[current,ref]:[current]){
+      const s=lap.channels[k]?.stats;
+      if(s?.minimum!=null) values.push(s.minimum,s.maximum);
+    }
+  }
+  for(const [u,values] of Object.entries(units)){
+    if(!values.length){units[u]=[0,1];continue}
+    const lo=Math.min(...values),hi=Math.max(...values);
+    if(u==='%' && lo>=0 && hi<=100){units[u]=[0,100];continue}
+    const pad=hi===lo?Math.max(1,Math.abs(hi)*.05):(hi-lo)*.09;
+    units[u]=[lo-pad,hi+pad];
+  }
+  return units;
+}
+function axes(){
+  const key=selected[focus], unit=keys[key][1], [lo,hi]=scales[unit];
+  let html=`<rect x="${left}" y="8" width="${width}" height="${height}" fill="#10161a"/>`;
+  const cols=width<720?6:10;
+  for(let i=0;i<=cols*2;i++){
+    const x=plotX(limit*i/(cols*2));
+    html+=`<path class="grid ${i%2?'minor':''}" d="M${x},8v${height}"/>`;
+    if(i%2===0){
+      const v=limit*i/(cols*2), label=spatial?v.toFixed(0)+' m':(v/ns).toFixed(1)+' s';
+      html+=`<text x="${x}" y="${height+28}" text-anchor="${i===0?'start':i===cols*2?'end':'middle'}">${label}</text>`;
+    }
+  }
+  const n=height<220?4:6;
+  const ticks=Array.from({length:n+1},(_,i)=>hi-(hi-lo)*i/n);
+  if(key==='gear'){
+    ticks.length=0;
+    const step=Math.max(1,Math.ceil((Math.floor(hi)-Math.ceil(lo))/n));
+    for(let i=0;i<=n && Math.floor(hi)-i*step>=lo;i++)ticks.push(Math.floor(hi)-i*step);
+  }
+  for(const v of ticks){
+    const y=plotY(key,v), label=current.channels[key]?.stats.minimum==null?missing:format(key,v);
+    html+=`<path class="grid" d="M${left},${y}h${width}"/><text x="${left-10}" y="${y+4}" text-anchor="end">${label}</text>`;
+  }
+  $('axes').innerHTML=html;
+}
+function path(lap,key,index,dashed){
+  const channel=lap.channels[key]; if(!channel?.runs.length) return '';
+  const active=index===focus, color=colors[index];
+  let d='', dots='', segment=0;
+  for(const line of spatial?channel.runs:(channel.plot||channel.runs)){
+    let lastY=null, lastSegment=-1;
+    for(const [t,value] of line){
+      let x=t;
+      if(spatial){
+        while(segment<lap.progress.length && lap.progress[segment].at(-1)[0]<t) segment++;
+        const part=lap.progress[segment];
+        if(!part || t<part[0][0]) continue;
+        x=lookup([part],t);
+      }
+      if(x>limit) break;
+      const px=plotX(x).toFixed(2), py=plotY(key,value).toFixed(2);
+      if(lastSegment!==segment || lastY===null){
+        d+=`M${px},${py}`;
+        if(line.length===1) dots+=`<circle cx="${px}" cy="${py}" r="2.5" fill="${color}"/>`;
+      }else d+=key==='gear'?`H${px}V${py}`:`L${px},${py}`;
+      lastY=py;lastSegment=segment;
+    }
+  }
+  return `<path class="trace" data-channel="${key}" d="${d}" stroke="${dashed?'#edf4fb':color}" opacity="${dashed?.82:active?1:.78}" stroke-width="${active&&!dashed?2.6:1.65}" ${dashed?'stroke-dasharray="6 5"':''}/>${dots}`;
+}
+function symbol(i,x,y){
+  const shape=['<circle r="4.7"/>','<path d="M0,-5.5L5.5,4.5H-5.5Z"/>','<rect x="-4.5" y="-4.5" width="9" height="9"/>','<path d="M0,-6L6,0L0,6L-6,0Z"/>'][i];
+  return `<g transform="translate(${x} ${y})" stroke="${colors[i]}" stroke-width="2" fill="#10161a">${shape}</g>`;
+}
+function cursor(p){
+  position=clamp(p,0,limit);
+  const x=plotX(position), key=selected[focus];
+  const t=spatial?toTime(current,position):position;
+  const r=compare?(spatial?toTime(ref,position):position<=ref.duration_ns?position:null):null;
+  let marks=`<path class="cursor" d="M${x},8v${height}"/><path fill="#eff5f9" d="M${x-5},4h10l-5,7Z"/>`;
+  selected.forEach((k,i)=>{
+    const v=at(current,k,t);
+    $('v'+i).textContent=format(k,v);
+    if(v!=null) marks+=symbol(i,x,plotY(k,v));
+  });
+  $('markers').innerHTML=marks;
+  $('location').innerHTML=spatial?`<small>位置</small>${position.toFixed(1)} m`:'';
+  $('clock').innerHTML=`<small>${spatial?'LAP':'TIME'}</small>${clock(t)}`;
+  const rv=at(ref,key,r);
+  $('other').innerHTML=compare?`<small>REF</small>${spatial?clock(r):format(key,rv)+' '+keys[key][1]}`:'';
+  const delta=t!=null&&r!=null?t-r:null;
+  $('delta').innerHTML=spatial&&compare?`<small>Δ</small>${delta==null?missing:(delta>0?'+':'')+(delta/ns).toFixed(3)+' s'}`:'';
+  $('delta').className=delta<0?'negative':delta>0?'positive':'';
+  $('chart').setAttribute('aria-valuenow',spatial?position.toFixed(1):(position/ns).toFixed(3));
+  $('chart').setAttribute('aria-valuetext',spatial?position.toFixed(1)+' m':clock(t));
+  const s=current.channels[key]?.stats;
+  let detail=current.synthetic?'合成データ':'記録データ';
+  if(s?.minimum==null) detail+='　未記録';
+  else if(at(current,key,t)==null) detail+='　欠測';
+  else if(key==='gear') detail+='　'+Object.entries(s.shares).map(([g,w])=>`${g}速 ${(w*100).toFixed(1)}%`).join('  ');
+  else detail+=`　有効 ${(s.valid_ns/ns).toFixed(2)} s　/　時間加重平均`;
+  $('detail').textContent=detail;
+}
+function draw(){
+  const key=selected[focus];
+  limit=spatial?current.progress.at(-1).at(-1)[1]:current.duration_ns;
+  scales=ranges();
+  $('primary').innerHTML=lapLabel(current);$('primary').disabled=!ref;
+  $('origin').textContent=current.synthetic?'DEMO':'LOCAL';
+  $('reference').hidden=!ref;
+  if(ref){$('reference').innerHTML=lapLabel(ref);pressed($('reference'),compare)}
+  $('distance').disabled=!(current.progress.at(-1)?.at(-1)[1]>0);
+  pressed($('time'),!spatial);pressed($('distance'),spatial);
+  for(const el of $('presets').children) pressed(el,el.textContent===preset);
+  $('legend').style.setProperty('--focus',colors[focus]);
+  $('legend').innerHTML=`<b>${shapes[focus]} ${keys[key][0]}</b><span class="unit">${keys[key][1]}</span>`+
+      (compare?`<span class="dash">${key==='pedal_pct'?'ガイド：':''}LAP ${ref.number}</span>`:'');
+  $('chart').setAttribute('aria-valuemax',spatial?limit:limit/ns);
+  $('rows').innerHTML=selected.map((k,i)=>{
+    const s=current.channels[k]?.stats;
+    const coverage=s?.coverage==null?missing:Math.round(100*s.coverage)+'%';
+    return `<button class="row" style="--key:${colors[i]}" aria-pressed="${i===focus}" data-index="${i}">
+      <span class="name"><i>${shapes[i]}</i>${keys[k][0]} <span class="unit">${keys[k][1]}</span></span>
+      <span class="val" id="v${i}"></span><span>${format(k,s?.minimum)}</span><span>${format(k,s?.average)}</span><span>${format(k,s?.maximum)}</span>
+      <span class="coverage"><span class="bar"><b style="width:${s?.coverage==null?'0':coverage}"></b></span>${coverage}</span></button>`;
+  }).join('');
+  // Row count changes available chart height. Measure after updating the table.
+  left=innerWidth<700?50:66; width=$('chart').clientWidth-left-9; height=$('chart').clientHeight-36;
+  axes();
+  $('lines').innerHTML=selected.map((k,i)=>i!==focus?path(current,k,i,false):'').join('')+
+      (compare?path(ref,key,focus,true):'')+path(current,key,focus,false);
+  cursor(position);
+}
+function choose(name){
+  const key=selected[focus];preset=name;selected=presets[name];focus=Math.max(0,selected.indexOf(key));draw();
+}
+function updateOptions(){
+  const checked=$('options').querySelectorAll(':checked').length;
+  for(const box of $('options').querySelectorAll('input')) box.disabled=box.checked?checked===1:checked===4;
+}
+function custom(){
+  $('options').innerHTML=Object.keys(keys).map(k=>`<label><input type="checkbox" value="${k}" ${selected.includes(k)?'checked':''}>${keys[k][0]} <span class="unit">${keys[k][1]}</span></label>`).join('');
+  updateOptions();$('picker').showModal();
+}
+for(const name of Object.keys(presets)){
+  const button=document.createElement('button');button.textContent=name;
+  if(name==='Custom')button.id='custom';button.onclick=()=>name==='Custom'?custom():choose(name);
+  $('presets').append(button);
+}
+$('options').onchange=updateOptions;
+$('cancel').onclick=()=>$('picker').close();
+$('apply').onclick=()=>{
+  presets.Custom=Array.from($('options').querySelectorAll(':checked'),el=>el.value);
+  $('picker').close();choose('Custom');
+};
+$('rows').onclick=e=>{const b=e.target.closest('button');if(b){focus=Number(b.dataset.index);draw();$('rows').children[focus].focus({preventScroll:true})}};
+$('reference').onclick=()=>{compare=!compare;draw()};
+$('primary').onclick=()=>{
+  if(spatial)$('time').click();[current,ref]=[ref,current];draw();
+};
+$('distance').onclick=()=>{
+  if(spatial)return;
+  saved={position,selected,focus,preset};spatial=true;position=lookup(current.progress,position)??0;draw();
+};
+$('time').onclick=()=>{
+  if(!spatial)return;
+  spatial=false;({position,selected,focus,preset}=saved);draw();
+};
+function scrub(e){cursor((e.clientX-$('chart').getBoundingClientRect().left-left)*limit/width)}
+$('chart').onpointerdown=e=>{$('chart').setPointerCapture(e.pointerId);scrub(e)};
+$('chart').onpointermove=e=>{if($('chart').hasPointerCapture(e.pointerId))scrub(e)};
+addEventListener('keydown',e=>{
+  if($('picker').open || e.altKey || e.metaKey || e.ctrlKey)return;
+  const step=spatial?1:1e8;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft') cursor(position+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1)*step);
+  else if(e.key==='Home'||e.key==='End')cursor(e.key==='Home'?0:limit);
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    focus=(focus+(e.key==='ArrowDown'?1:-1)+selected.length)%selected.length;draw();
+  }else return;
+  e.preventDefault();
+});
+addEventListener('resize',draw);
+draw();
+</script>
+</body>
+</html>

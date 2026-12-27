@@ -1,0 +1,31 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import Diagram from '../../components/Diagram.astro';
+import Facts from '../../components/Facts.astro';
+import Page from '../../components/Page.astro';
+import { design } from '../../design';
+import { repository } from '../../open';
+import { languages } from '../../text';
+
+export const getStaticPaths = languages;
+const { lang } = Astro.props;
+const d = design[lang];
+const parts = { whole: d.whole, flow: d.flow, threads: d.threads, recording: d.recording, screens: d.screens, add: d.add, updates: d.update, runtime: d.runtime, pc: d.pc, state: d.state };
+const open = repository && { title: d.contribute.title, text: d.contribute.text(repository) };
+---
+<Page lang={lang} path="design/" title={d.title}>
+  <div class="text">
+    <p class="lead">{d.intro}</p>
+    <p set:html={repository ? d.open(repository) : d.closed} />
+  </div>
+  {Object.entries(parts).map(([id, part]) => (
+    <section {id} class="text">
+      <h2>{part.title}</h2>
+      {part.text.map((line) => <p set:html={line} />)}
+      {'drawing' in part && <Diagram drawing={part.drawing} />}
+      {'commands' in part && <>{part.commands.map(([about, command]) => <><p>{about}</p><pre tabindex="0"><code>{command}</code></pre></>)}<p>{part.after}</p></>}
+      {'facts' in part && <Facts facts={part.facts} />}
+    </section>
+  ))}
+  {open && <section id="contribute" class="text"><h2>{open.title}</h2>{open.text.map((line) => <p set:html={line} />)}</section>}
+</Page>

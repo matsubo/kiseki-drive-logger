@@ -1,0 +1,15 @@
+{
+  "": { "screen": "dash", "ja": "ゲーム機が、車の計器になる。", "en": "Car gauges on a gaming handheld." },
+  "start/": { "screen": "started", "ja": "始める", "en": "Get started" },
+  "features/": { "screen": "menu", "ja": "機能", "en": "Features" },
+  "features/drive/": { "screen": "graph", "ja": "走りながら見る", "en": "See while you drive" },
+  "features/circuit/": { "screen": "lap", "ja": "サーキットで計る", "en": "Time yourself on a circuit" },
+  "features/record/": { "screen": "statistics", "ja": "記録して、振り返る", "en": "Record and look back" },
+  "features/send/": { "screen": "web-send", "ja": "送りたい時だけ送る", "en": "Send, only if you want to" },
+  "features/settings/": { "screen": "settings-vehicle", "ja": "設定と確かめ", "en": "Set up and check" },
+  "install/": { "screen": "start-install", "ja": "入れ方と更新", "en": "Install and update" },
+  "changes/": { "screen": "update", "ja": "変更履歴", "en": "Changes" },
+  "design/": { "screen": "car-data", "ja": "しくみ", "en": "How it works" },
+  "help/": { "screen": "guide", "ja": "困った時", "en": "Help" },
+  "sources/": { "screen": "boost", "ja": "LGPL の部品のソース", "en": "Source of the LGPL parts" }
+}

@@ -1,0 +1,14 @@
+name: python
+description: Python as the handheld gets it. Its version stands in deploy/rocknix/runtime.py alone.
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: sed -n "s/^PYTHON,.* = '\([0-9.]*\)',.*/python=\1/p" deploy/rocknix/runtime.py | tee -a "$GITHUB_OUTPUT" | grep .
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ steps.version.outputs.python }}
+    # This build of Python finds its own library by LD_LIBRARY_PATH, which the tests keep from the programs they start.
+    - shell: bash
+      run: echo "$pythonLocation/lib" | sudo tee /etc/ld.so.conf.d/python.conf && sudo ldconfig

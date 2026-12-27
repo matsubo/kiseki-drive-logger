@@ -1,0 +1,9 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+/** What the page says, for search engines and AI: a block of data (JSON-LD), not a script. Only what a visitor can read here too. */
+interface Props {
+  of: object;
+}
+const text = JSON.stringify({ '@context': 'https://schema.org', ...Astro.props.of }).replaceAll('<', '\\u003c');
+---
+<script is:inline type="application/ld+json" set:html={text} />

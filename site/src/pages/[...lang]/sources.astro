@@ -1,0 +1,23 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import Page from '../../components/Page.astro';
+import { published, sources } from '../../release';
+import { home, languages, text } from '../../text';
+
+export const getStaticPaths = languages;
+const { lang } = Astro.props;
+const t = text[lang];
+---
+<Page lang={lang} path="sources/" title={t.sources.title}>
+  <div class="text">
+    <p set:html={t.sources.text} />
+    {!published && <p><b>{t.notYet}</b></p>}
+    <ul>
+      {sources.map((one) => (
+        <li>{published ? <a href={`/v1/files/${one.file}`} download={one.as}>{one.name}</a> : one.name} ({one.licence}, {Math.round(one.size / 1000).toLocaleString('en')} KB)<br /><code>SHA-256 {one.file.slice(0, 64)}</code></li>
+      ))}
+    </ul>
+    <p set:html={t.sources.font} />
+    <p><a href={`${home[lang]}install/`}>{t.sources.back}</a></p>
+  </div>
+</Page>

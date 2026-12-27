@@ -1,0 +1,14 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import Page from '../../components/Page.astro';
+import { changes } from '../../release';
+import { languages, text } from '../../text';
+
+export const getStaticPaths = languages;
+const { lang } = Astro.props;
+---
+<Page lang={lang} path="changes/" title={text[lang].history.title}>
+  {changes.map(([version, date, ja, en]) => (
+    <section class="text version" id={version}><h2>{version}</h2><p class="small"><time datetime={date}>{date}</time></p><ul>{(lang === 'ja' ? ja : en).map((line) => <li>{line}</li>)}</ul></section>
+  ))}
+</Page>

@@ -1,0 +1,46 @@
+# Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+"""The tests that are quick, each module in a process of its own and several at a time. This is what CI runs.
+
+    python tests/quick.py          the quick ones
+    python tests/quick.py --slow   only the others: long layouts, whole drives, replays. By hand, where a change touches them
+"""
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+
+ROOT = Path(__file__).resolve().parents[1]
+# Folder of the suite, of its tests in it, PYTHONPATH. The one with the longest module first.
+SUITES = (('deploy/rocknix', '.', '../../src:../../rocknix'), ('rocknix', 'tests', '../src:.:tests'), ('.', 'tests', 'src:tests'))
+# Half a minute and more each, in need of the handheld's Japanese face (fonts-noto-cjk), or of a machine that is not busy.
+SLOW = {f'rocknix/test_{name}.py' for name in ('extras', 'open', 'display', 'pause', 'web_panel', 'stats', 'splash')} | {
+    f'./test_{name}.py' for name in ('coach', 'goals', 'lap_session', 'backup', 'library', 'workbench', 'dashboard', 'live', 'station')}
+ENV = {**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy', 'PYGAME_HIDE_SUPPORT_PROMPT': '1'}
+
+
+def run(job):
+    folder, tests, path, name = job
+    began = time.monotonic()
+    done = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', tests, '-p', name], cwd=ROOT / folder,
+                          env={**ENV, 'PYTHONPATH': path}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, errors='replace')
+    print(f'{"ok  " if done.returncode == 0 else "FAIL"} {time.monotonic() - began:5.1f} s  {folder}/{name}', flush=True)
+    return done
+
+
+def main():
+    slow = '--slow' in sys.argv
+    jobs = [(folder, tests, path, module.name) for folder, tests, path in SUITES
+            for module in sorted((ROOT / folder / tests).glob('test_*.py')) if (f'{folder}/{module.name}' in SLOW) == slow]
+    with ThreadPoolExecutor(min(8, os.cpu_count())) as pool:
+        failed = [done for done in pool.map(run, jobs) if done.returncode]
+    for done in failed:
+        print(f'\n{"=" * 20} {done.args[-1]}\n{done.stdout[-12000:]}')
+    return bool(failed)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

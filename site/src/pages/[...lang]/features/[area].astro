@@ -1,0 +1,34 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import Areas from '../../../components/Areas.astro';
+import Facts from '../../../components/Facts.astro';
+import Page from '../../../components/Page.astro';
+import Shot from '../../../components/Shot.astro';
+import { home, languages, text } from '../../../text';
+
+export const getStaticPaths = () => languages().flatMap(({ params, props }) =>
+  text[props.lang].what.groups.map((group) => ({ params: { ...params, area: group.id }, props: { ...props, group } })));
+const { lang, group } = Astro.props;
+const t = text[lang];
+---
+<Page lang={lang} path={`features/${group.id}/`} title={group.name} above={[[t.nav.features, 'features/']]} wide>
+  <Areas {lang} id={group.id} />
+  <div class="intro">
+    <p class="lead">{group.text}</p>
+    {group.id === 'drive' && <p class="warning"><strong>{t.what.safety[0]}</strong>{t.what.safety[1]}</p>}
+  </div>
+  <div class="functions">
+    {group.shots.map(([name, title, words, alt]) => (
+      <div class="function" id={name}><Shot {name} {alt} /><div><h2>{title}</h2><p>{words}</p></div></div>
+    ))}
+  </div>
+  {group.id === 'send' && (
+    <section class="text" id="web">
+      <h2>{t.web.title}</h2>
+      <p set:html={t.web.text} />
+      <p>{t.web.apart}</p>
+      <Facts facts={t.web.facts} />
+    </section>
+  )}
+  <p><a class="button" href={`${home[lang]}start/`}>{t.begin}</a></p>
+</Page>

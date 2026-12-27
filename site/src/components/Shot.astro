@@ -1,0 +1,20 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  /** A screen of the app, of src/assets/screens (made by shots.py). */
+  name: string;
+  alt: string;
+  /** In the first view of the home page, on the handheld. */
+  now?: boolean;
+}
+const { name, alt, now } = Astro.props;
+const screens = import.meta.glob<ImageMetadata>('../assets/screens/*.png', { eager: true, import: 'default' });
+const src = screens[`../assets/screens/${name}.png`];
+if (!src) throw new Error(`No picture ${name}`);
+// One file for every size: made smaller, a screen would have more colours and be the larger file.
+// Decoded with the page, here and for the photo: WebKit decodes async ones beside it and then does not always paint them.
+---
+<Image {src} {alt} class={now ? undefined : 'shot'} loading={now ? 'eager' : 'lazy'} decoding="sync" />

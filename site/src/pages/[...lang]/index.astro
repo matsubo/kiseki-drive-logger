@@ -1,0 +1,135 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import { Picture } from 'astro:assets';
+import car from '../../assets/photos/car-graph.jpg';
+import desk from '../../assets/photos/g-sensor.jpg';
+import edge from '../../assets/top-edge.svg';
+import Data from '../../components/Data.astro';
+import Page from '../../components/Page.astro';
+import Shot from '../../components/Shot.astro';
+import '../../home.css';
+import { front } from '../../front';
+import { amazon } from '../../gear';
+import { repository } from '../../open';
+import { cardOf, pageOf } from '../../pages';
+import { changes, published, targets, version } from '../../release';
+import { start } from '../../start';
+import { home, languages, text } from '../../text';
+
+export const getStaticPaths = languages;
+const { lang } = Astro.props;
+const t = text[lang], f = front[lang], to = home[lang];
+const alts = Object.fromEntries(t.what.groups.flatMap((group) => group.shots.map(([name, , , alt]) => [name, alt])));
+const [, , ja, en] = changes[0];
+const full = (path: string) => new URL(path, Astro.site).href;
+const author = { '@type': 'Person', name: '@suisupokun', url: 'https://x.com/suisupokun' };
+const app = {
+  '@type': 'SoftwareApplication', name: 'KISEKI Drive Logger', url: full(to), description: pageOf('')[lang].description, inLanguage: 'ja',
+  applicationCategory: 'UtilitiesApplication', operatingSystem: targets[0].os, availableOnDevice: targets[0].device, isAccessibleForFree: true,
+  ...(published && { softwareVersion: version, dateModified: published.date, installUrl: full(`${to}install/`), releaseNotes: full(`${to}changes/`) }),
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'JPY' },
+  author,
+  image: full(cardOf(pageOf(''), lang).file),
+};
+const photo = { formats: ['avif' as const], fallbackFormat: 'jpg' as const, quality: 60, loading: 'lazy' as const, decoding: 'sync' as const };
+---
+<Page lang={lang}>
+  <Data slot="head" of={app} />
+  {repository && <Data slot="head" of={{ '@type': 'SoftwareSourceCode', name: app.name, codeRepository: repository, author }} />}
+  <div class="hero">
+    <div class="wrap opening">
+      <div><h1 set:html={f.head} /><p>{f.lead.map((line) => <><span>{line}</span>{' '}</>)}</p></div>
+      <a class="button" href={`${to}start/`}>{t.begin}</a>
+    </div>
+    {/* The radio buttons choose the screen by home.css alone: the site has no scripts. */}
+    <div class="handheld viewer">
+      <fieldset class="choose">
+        <legend>{f.choose}</legend>
+        {f.views.map(([picture, name], i) => <label><input type="radio" name="screen" value={picture} checked={i === 0} aria-describedby={`see-${picture}`} /><span>{name}</span></label>)}
+      </fieldset>
+      {f.views.map(([picture, , words]) => <figure><Shot name={picture} alt={alts[picture]} now /><figcaption id={`see-${picture}`}>{words}</figcaption></figure>)}
+    </div>
+  </div>
+
+  <section class="real">
+    <Picture src={car} alt={f.real.alt} {...photo} widths={[480, 800, 1200, 1600]} sizes="100vw" />
+    <div class="wrap split"><h2 set:html={f.real.title} /><div><p>{f.real.text}</p><p class="small">{f.real.old}</p></div></div>
+  </section>
+
+  <section class="watch"><div class="wrap">
+    <div class="split"><h2 set:html={f.watch.title} /><p>{f.watch.text}</p></div>
+    <div class="cluster">
+      {f.watch.shots.map(([name, title, words]) => <figure class={name}><Shot {name} alt={alts[name]} /><figcaption><b>{title}</b> {words}</figcaption></figure>)}
+    </div>
+    <p class="small safety">{t.what.safety}</p>
+  </div></section>
+
+  <section class="warn pale"><div class="wrap stagger">
+    <div><h2 set:html={f.warn.title} /><p>{f.warn.heat}</p><Shot name="graph-heat" alt={alts['graph-heat']} /></div>
+    <div><Shot name="camera" alt={alts.camera} /><p>{f.warn.camera}</p><p class="small">{f.warn.list}</p></div>
+  </div></section>
+
+  <section class="circuit"><div class="wrap">
+    <div class="split"><h2 set:html={f.circuit.title} /><div><p>{f.circuit.text}</p><p>{f.circuit.closed}</p></div></div>
+    <div class="cockpit">
+      <div class="handheld"><Shot name="lap" alt={alts.lap} /></div>
+      <div class="pair">
+        <figure><Shot name="run-laps" alt={alts['run-laps']} /><figcaption>{f.circuit.laps}</figcaption></figure>
+        <figure><Shot name="ghost" alt={alts.ghost} /><figcaption>{f.circuit.ghost}</figcaption></figure>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="drag"><div class="wrap side">
+    <div><h2 set:html={f.drag.title} /><p set:html={f.drag.text} /><p>{f.drag.closed}</p></div>
+    <Shot name="drag" alt={alts.drag} />
+  </div></section>
+
+  <section class="touge"><div class="wrap side flip">
+    <Shot name="touge" alt={alts.touge} />
+    <div><h2 set:html={f.touge.title} /><p>{f.touge.text}</p><p>{f.touge.none}</p></div>
+  </div></section>
+
+  <section class="record"><div class="wrap">
+    <div class="split"><h2 set:html={f.record.title} /><p>{f.record.text}</p></div>
+    <img class="edge" src={edge.src} width={edge.width} height={edge.height} alt={f.record.edge} loading="lazy" decoding="sync" />
+    <div class="month">
+      <Shot name="statistics" alt={alts.statistics} />
+      <div class="stack"><Shot name="history" alt={alts.history} /><Shot name="resumed" alt={alts.resumed} /></div>
+      <div><h3 set:html={f.record.month} /><p>{f.record.look}</p></div>
+    </div>
+  </div></section>
+
+  <section class="send"><div class="wrap side">
+    <div><h2 set:html={f.send.title} /><p>{f.send.text}</p></div>
+    <Shot name="web-auto" alt={alts['web-auto']} />
+  </div></section>
+
+  <section class="needs pale"><div class="wrap">
+    <div class="kit">
+      <figure><Picture src={desk} alt={f.needs.alt} {...photo} widths={[480, 800, 1280]} sizes="(max-width: 56rem) calc(100vw - 2.5rem), 45rem" /><figcaption class="small">{f.needs.photo}</figcaption></figure>
+      <div><h2>{f.needs.title}</h2>{amazon.on && lang === 'ja' && <p class="small ads" set:html={amazon.notice} />}<dl>{f.needs.list.map(([name, words]) => <><dt>{name}</dt><dd set:html={words} /></>)}</dl></div>
+    </div>
+    <div class="first">
+      <h2>{f.needs.how}</h2>
+      <ol>{start[lang].sections.filter((one) => one.short).map((one) => <li>{one.short}</li>)}</ol>
+      <div><a class="button" href={`${to}start/`}>{t.begin}</a><p class="small">{f.needs.tried}</p></div>
+    </div>
+  </div></section>
+
+  <section class="open"><div class="wrap split">
+    <div>
+      <h2 set:html={f.open.title} />
+      <p>{f.open.text}</p>
+      <ul class="links">
+        {Object.entries(f.open.links).map(([id, name]) => <li><a href={`${to}${id}/`}>{name}</a></li>)}
+        {repository && <li><a href={repository}>{f.open.code}</a></li>}
+      </ul>
+    </div>
+    {/* From the release itself, so that it is never an old one. */}
+    <div class="new">
+      {published && <><h3>{f.open.now(version)}</h3><ul>{(lang === 'ja' ? ja : en).slice(0, 4).map((line) => <li>{line}</li>)}</ul></>}
+      <p>{f.open.update}</p>
+    </div>
+  </div></section>
+</Page>

@@ -1,0 +1,36 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import '../fonts.css';
+import '../style.css';
+import '../pages.css';
+import { home, text } from '../text';
+
+const words = {
+  ja: { title: 'そのページはありません', text: 'アドレスが変わったか、打ちまちがいかもしれません。' },
+  en: { title: 'There is no such page', text: 'It may have moved, or the address has a typing error.' },
+};
+---
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>404 | KISEKI</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  </head>
+  <body class="inner">
+    <header class="top"><div class="wrap"><a class="name" href="/">KISEKI Drive Logger</a></div></header>
+    <main id="main" class="wrap page">
+      {(['ja', 'en'] as const).map((lang) => (
+        <section class="text" lang={lang}>
+          {lang === 'ja' ? <h1>{words.ja.title}</h1> : <h2>{words.en.title}</h2>}
+          <p>{words[lang].text}</p>
+          <ul class="links">
+            <li><a href={home[lang]}>KISEKI Drive Logger</a></li>
+            {Object.entries(text[lang].nav).map(([id, name]) => <li><a href={`${home[lang]}${id}/`}>{name}</a></li>)}
+          </ul>
+        </section>
+      ))}
+    </main>
+  </body>
+</html>

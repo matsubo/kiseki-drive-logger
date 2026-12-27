@@ -1,0 +1,255 @@
+<!doctype html>
+<!-- Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE. -->
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>キセキアプリ · Live telemetry</title>
+<style>
+:root{color-scheme:dark;--ink:#080d12;--paper:#f5faff;--faint:#9bafbf;--line:#273641;--lime:#d0ff49;--amber:#ffbd63;
+  --mono:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;--meter:clamp(166px,23vw,290px);--end:62px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:'Helvetica Neue','Hiragino Kaku Gothic ProN',sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1200px,94%);margin:auto;padding:clamp(10px,1.5vh,24px) 0}
+header,.status,footer,.brand,.readout,.key{display:flex;align-items:center;gap:1em}
+header,footer{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:2px solid var(--paper)}
+h1,p{margin:0}
+h1{font-size:clamp(24px,3.6vw,44px);font-weight:950;font-style:italic;letter-spacing:-.065em;line-height:1}
+h1:after{content:'';display:inline-block;width:.55em;height:.73em;transform:skewX(-18deg);margin-left:.17em;
+ background:linear-gradient(90deg,var(--lime) 0 40%,transparent 40% 55%,var(--lime) 55% 80%,transparent 80% 90%,var(--lime) 90%)}
+.brand p,.readout label,.status,footer,#role,.axis,.bounds{font:600 clamp(11px,1.1vw,14px)/1.35 var(--mono);letter-spacing:.04em;color:var(--faint)}
+.brand p{color:var(--paper);letter-spacing:.13em}
+#role{display:block;letter-spacing:.04em}
+.status{gap:14px;flex-wrap:wrap;margin:15px 0 12px}
+.status span{white-space:nowrap}
+#link{color:var(--amber);text-align:right;font:700 clamp(12px,1.3vw,16px) var(--mono)}
+#link[data-online]{color:var(--lime)}
+#link:before{content:'';display:inline-block;width:.62em;height:.62em;margin-right:.55em;border:2px solid currentColor;border-radius:50%}
+#link[data-online]:before{background:currentColor}
+strong{background:var(--lime);color:var(--ink);padding:4px 8px;font-weight:900;letter-spacing:.1em}
+#record{margin-left:auto;color:var(--paper);font-weight:800}
+#record[data-rec]{color:#ff786d}
+#record[data-rec]:before{content:'';display:inline-block;width:9px;height:9px;margin-right:.6em;border-radius:50%;background:currentColor}
+#notice,.key{font-size:14px;line-height:1.6;margin:12px 0;color:var(--amber)}
+.key{flex-wrap:wrap;gap:8px;color:var(--paper)}
+.key input,.key button{font:inherit;border:1px solid var(--faint);background:#14212c;color:var(--paper);padding:10px 14px;border-radius:3px}
+.key input{min-width:0;flex:1 1 180px}
+.key button{background:var(--lime);color:var(--ink);font-weight:700;cursor:pointer}
+[hidden]{display:none!important}
+.axis,.channel{display:grid;grid-template-columns:var(--meter) minmax(0,1fr) var(--end);align-items:center}
+.axis{margin:18px 0 8px;font-size:11px}
+.axis div{display:flex;justify-content:space-between}
+.axis span:last-child,.bounds{text-align:right}
+.channel{--tone:#b8c9d8;border-top:1px solid var(--line);height:clamp(62px,9vh,100px);position:relative}
+.channel:first-child{height:clamp(113px,16vh,175px);--tone:var(--lime);background:linear-gradient(90deg,#18221e 0,transparent 58%);border-top-color:#657948}
+.channel:nth-child(2){height:clamp(85px,12vh,132px);--tone:#f5faff}
+.channel:nth-child(3){--tone:#69d3ff}
+.channel:nth-child(4){--tone:#82e5cb}
+.channel:nth-child(5){--tone:#ffbb64}
+.channel:nth-child(6){--tone:#ff8b7c}
+.channel:nth-child(7){--tone:#c5b9ff}
+.readout{display:grid;gap:3px;padding-left:14px;border-left:3px solid var(--tone)}
+.readout label{color:var(--tone);font-weight:700;letter-spacing:.09em}
+.readout div{display:flex;align-items:baseline;gap:10px}
+.readout b{font-size:clamp(25px,3.4vw,44px);letter-spacing:-.04em;font-weight:700;line-height:1}
+.readout small{color:var(--faint);font:600 clamp(11px,1.3vw,16px) var(--mono)}
+.channel:first-child b{color:var(--lime);font-size:clamp(54px,7.8vw,100px);font-weight:800;letter-spacing:-.07em}
+.channel:nth-child(2) b{font-size:clamp(38px,5vw,66px)}
+.channel[data-empty] b{color:var(--faint)}
+canvas{display:block;width:100%;height:100%;min-width:0;min-height:0;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 8.333333%)}
+.bounds{font-size:11px;display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:7px 0;letter-spacing:0}
+footer{padding-top:13px;border-top:1px solid var(--line);font-size:12px;font-weight:500;letter-spacing:0}
+footer span:last-child{text-align:right}
+@media(max-width:650px){
+ :root{--meter:clamp(106px,32vw,152px);--end:38px}
+ main{width:94%}header{padding-bottom:10px}.brand{gap:10px}.brand p,#role{font-size:10px}
+ .status{gap:7px;margin:11px 0;font-size:10px}.status strong{padding:3px 5px}
+ .readout{padding-left:7px;gap:5px}.readout label{font-size:10px;letter-spacing:0}.readout div{gap:5px}
+ .channel:first-child .readout div{display:block}.channel:first-child b{font-size:clamp(48px,14vw,72px)}
+ .channel:first-child small,.channel:nth-child(2) small{display:block;margin-top:3px}
+ .channel:nth-child(2) .readout div{display:block}.channel:nth-child(2) b{font-size:32px}
+ .bounds,.axis{font-size:10px}.axis{letter-spacing:0}.bounds{padding:5px 0}
+ footer{font-size:10px;gap:5px;align-items:flex-start}#link{font-size:11px}
+}
+@media(max-width:375px){.status{gap:5px}#record{margin-left:0}.key label{width:100%}.axis div span:nth-child(even){display:none}}
+</style>
+<main>
+  <header>
+    <div class="brand"><h1>キセキ</h1><p>TELEMETRY<span id="role">READ ONLY</span></p></div>
+    <div id="link" role="status">CONNECTING</div>
+  </header>
+  <div class="status"><strong>DEMO</strong><span id="mode">--</span><span id="motion">--</span><span id="rate">GPS --</span><span id="record">--</span></div>
+  <p id="notice" hidden></p>
+  <div class="key" hidden>
+    <label for="address">閲覧用リンク</label>
+    <input id="address" type="password" autocomplete="off" spellcheck="false" placeholder="リンク全体を貼り付け">
+    <button type="button">接続</button>
+  </div>
+  <div class="axis" aria-hidden="true"><span>CHANNEL</span><div><span>−12 s</span><span>−9</span><span>−6</span><span>−3</span><span>NOW</span></div><span>SCALE</span></div>
+  <section aria-label="直近12秒の計器と波形"></section>
+  <footer><span id="sequence">FRAME --</span><span>直近12秒・同じ単位は共通目盛<br>-- は未取得</span></footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const link = byId('link'), record = byId('record'), notice = byId('notice');
+  const entry = document.querySelector('.key'), address = byId('address');
+  let key = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname);
+  addEventListener('hashchange', () => { if (location.hash) location.reload(); });
+  const channels = [
+    ['speed_kmh','SPEED','km/h',0], ['rpm','ENGINE','rpm',0], ['gps_kmh','GPS SPEED','km/h',1],
+    ['obd_kmh','OBD SPEED','km/h',1], ['coolant_c','COOLANT','°C',1], ['oil_c','OIL','°C',1], ['volts','BATTERY','V',2]
+  ].map(([name,label,unit,digits]) => {
+    const row = document.createElement('div');
+    row.className = 'channel';
+    row.innerHTML = '<div class="readout"><label></label><div><b>--</b><small></small></div></div>' +
+      '<canvas aria-hidden="true"></canvas><div class="bounds"><span></span><span></span></div>';
+    row.querySelector('label').textContent = label;
+    row.querySelector('small').textContent = unit;
+    document.querySelector('section').append(row);
+    const canvas = row.querySelector('canvas');
+    const [high,low] = row.querySelectorAll('.bounds span');
+    const color = getComputedStyle(row).getPropertyValue('--tone').trim();
+    return {name,unit,digits,row,canvas,high,low,color,number:row.querySelector('b'),ctx:canvas.getContext('2d')};
+  });
+  const frames = [], windowMs = 12000;
+  function draw() {
+    const last = frames.at(-1);
+    const ranges = new Map();
+    for (const {name,unit} of channels) {
+      if (!ranges.has(unit)) ranges.set(unit, {min:Infinity,max:-Infinity});
+      const range = ranges.get(unit);
+      for (const f of frames) {
+        const y = f.values[name];
+        if (y === null) continue;
+        range.min = Math.min(range.min, y);
+        range.max = Math.max(range.max, y);
+      }
+    }
+    for (const {name,unit,digits,row,number,canvas,ctx,color,high,low} of channels) {
+      const value = last?.values[name] ?? null;
+      row.toggleAttribute('data-empty', value === null);
+      number.textContent = value === null ? '--' : value.toFixed(digits);
+      const {min,max} = ranges.get(unit);
+      const precision = unit === 'V' ? 2 : unit === 'rpm' ? 0 : 1;
+      high.textContent = isFinite(max) ? max.toFixed(precision) : '';
+      low.textContent = isFinite(min) ? min.toFixed(precision) : '';
+      const w = canvas.clientWidth, h = canvas.clientHeight, d = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(w*d) || canvas.height !== Math.round(h*d)) {
+        canvas.width = Math.round(w*d); canvas.height = Math.round(h*d);
+      }
+      ctx.setTransform(d,0,0,d,0,0);
+      ctx.clearRect(0,0,w,h);
+      if (!last || !isFinite(max)) continue;
+      ctx.beginPath(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+      let previous = null;
+      for (const f of frames) {
+        const v = f.values[name];
+        if (v === null) { previous = null; continue; }
+        const x = w - 3 - (last.t_ms - f.t_ms) * (w - 3) / windowMs;
+        const y = min === max ? h/2 : 12 + (max-v) * (h-24) / (max-min);
+        if (previous === null || f.t_ms - previous > 500) {
+          ctx.moveTo(x,y); ctx.fillRect(x-1,y-1,2,2);
+        } else ctx.lineTo(x,y);
+        previous = f.t_ms;
+        if (f === last) ctx.fillRect(x-2.5,y-2.5,5,5);
+      }
+      ctx.stroke();
+    }
+  }
+  new ResizeObserver(draw).observe(document.querySelector('section'));
+  const messages = {
+    privacy:['PRIVACY','プライバシーモードのため配信を停止しています。'],
+    parked_only:['LOCKED','管理者用の表示は停車確認後に再開します。'],
+    waiting:['STANDBY','本体からの最初のデータを待っています。'],
+    stale:['NO SIGNAL','有効な計測値を待っています。'],
+    version:['VERSION','本体と表示のバージョンが一致しません。'],
+    forbidden:['LOCKED','リンクが失効したか、閲覧権限がありません。'],
+    login:['LOCKED','起動時に発行された閲覧用リンクが必要です。'],
+    hidden:['PAUSED',''], offline:['RECONNECT','本体に再接続しています。']
+  };
+  let timer, request, freshUntil = 0, previousSeq, previousTime;
+  function clear(reason) {
+    const [title,detail] = messages[reason] || messages.offline;
+    link.textContent = title; link.removeAttribute('data-online');
+    notice.textContent = detail; notice.hidden = !detail;
+    record.removeAttribute('data-rec'); record.textContent = '--';
+    byId('mode').textContent = byId('motion').textContent = '--';
+    byId('rate').textContent = 'GPS --'; byId('sequence').textContent = 'FRAME --';
+    byId('role').textContent = reason === 'parked_only' ? 'ADMIN / READ ONLY' : 'READ ONLY';
+    freshUntil = 0; frames.length = 0; draw();
+  }
+  function display(frame) {
+    const last = frames.at(-1);
+    if (frame.seq === previousSeq && frame.t_ms === previousTime) return;
+    previousSeq = frame.seq; previousTime = frame.t_ms;
+    if (last && (frame.seq <= last.seq || frame.t_ms <= last.t_ms || frame.t_ms-last.t_ms > 1000)) frames.length = 0;
+    frames.push(frame);
+    while (frame.t_ms-frames[0].t_ms > windowMs || frames.length > 64) frames.shift();
+    freshUntil = performance.now() + 1000;
+    link.textContent = 'LIVE'; link.setAttribute('data-online','');
+    byId('role').textContent = frame.role + ' / READ ONLY';
+    byId('mode').textContent = frame.mode;
+    byId('motion').textContent = frame.motion.toUpperCase();
+    const rate = frame.gps_hz;
+    byId('rate').textContent = rate === null ? 'GPS MAX' : rate === 0 ? 'GPS 保存 OFF' : `GPS 設定 ${rate} Hz`;
+    byId('sequence').textContent = `FRAME ${frame.seq}`;
+    record.toggleAttribute('data-rec', frame.recording);
+    record.textContent = frame.recording ? 'REC' : 'OFF';
+    notice.textContent = ({storage:'保存先を確認してください。',stopped:'記録は停止しています。'})[frame.reason] || '';
+    notice.hidden = !notice.textContent;
+    draw();
+  }
+  function stop(reason) {
+    clearTimeout(timer);
+    request?.abort(); request = null;
+    clear(reason);
+  }
+  async function poll() {
+    if (!key || document.hidden || request) return;
+    const controller = request = new AbortController();
+    const start = performance.now();
+    const timeout = setTimeout(() => controller.abort(), 850);
+    let delay = 200;
+    try {
+      const response = await fetch('/live', {method:'POST', credentials:'omit', cache:'no-store', redirect:'error',
+        headers:{'Content-Type':'application/json','X-GLT-Key':key}, body:'{"action":"status"}',signal:controller.signal});
+      const data = await response.json();
+      if (controller !== request) return;
+      if (response.status === 403) {
+        key = ''; entry.hidden = false; clear('forbidden');
+      } else if (!response.ok) {
+        clear(data.error); delay = 500;
+      } else if (performance.now() - start > 850) clear('offline');
+      else display(data);
+    } catch {
+      if (controller === request) { clear('offline'); delay = 800; }
+    } finally {
+      clearTimeout(timeout);
+      if (controller === request) {
+        request = null;
+        if (key && !document.hidden) timer = setTimeout(poll, delay);
+      }
+    }
+  }
+  setInterval(() => { if (freshUntil && performance.now() >= freshUntil) clear('stale'); }, 100);
+  addEventListener('pagehide', () => stop('hidden'));
+  addEventListener('pageshow', event => { if (event.persisted) poll(); });
+  addEventListener('offline', () => { stop('offline'); poll(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop('hidden'); else poll(); });
+  function connect() {
+    const url = address.value.trim(); address.value = '';
+    const prefix = location.origin + '/live#';
+    if (!url.startsWith(prefix) || !/^[a-zA-Z0-9_-]{43}$/.test(url.slice(prefix.length))) return clear('login');
+    key = url.slice(prefix.length); entry.hidden = true; poll();
+  }
+  entry.querySelector('button').addEventListener('click', connect);
+  address.addEventListener('keydown', event => { if (event.key === 'Enter') connect(); });
+  if (!/^[a-zA-Z0-9_-]{43}$/.test(key)) { key = ''; entry.hidden = false; clear('login'); }
+  else poll();
+})();
+</script>
+</html>

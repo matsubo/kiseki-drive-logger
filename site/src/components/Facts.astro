@@ -1,0 +1,8 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+interface Props {
+  /** Name, text and, for links to it, an id. */
+  facts: string[][];
+}
+---
+<dl>{Astro.props.facts.map(([name, html, id]) => <><dt {id} set:html={name} /><dd set:html={html} /></>)}</dl>

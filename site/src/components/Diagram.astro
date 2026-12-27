@@ -1,0 +1,27 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import type { Drawing } from '../design';
+
+interface Props {
+  drawing: Drawing;
+}
+const { about, height, boxes, arrows, notes = [] } = Astro.props.drawing;
+const width = 360;
+const head = (x: number, y: number, dx: number, dy: number) => {
+  const size = Math.hypot(dx, dy), ux = dx / size, uy = dy / size;
+  return `${x},${y} ${x - 9 * ux - 5 * uy},${y - 9 * uy + 5 * ux} ${x - 9 * ux + 5 * uy},${y - 9 * uy - 5 * ux}`;
+};
+---
+<svg class="diagram" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={about}>
+  {boxes.map(([x, y, w, h, look, title, ...lines]) => (
+    <g class={look || undefined}>
+      <rect {x} {y} width={w} height={h} />
+      <text class="title" x={x + 16} y={y + 21}>{title}</text>
+      {lines.map((line, i) => <text x={x + 16} y={y + 39 + 16 * i}>{line}</text>)}
+    </g>
+  ))}
+  {arrows.map(([x1, y1, x2, y2, dashed]) => (
+    <g class:list={[{ dashed }]}><path d={`M${x1} ${y1}L${x2} ${y2}`} /><polygon points={head(x2, y2, x2 - x1, y2 - y1)} /></g>
+  ))}
+  {notes.map(([x, y, line]) => <text x={x} y={y}>{line}</text>)}
+</svg>

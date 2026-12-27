@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glt-telemetry"
+version = "0.1.0.dev0"
+description = "GLT offline measurement validation"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+glt = [
+    "_report.html", "_dashboard.html", "_live.html", "_intake.html", "_garage.js", "_track.js",
+    "_touge.js", "_history.js", "_courses.js", "_workbench.js", "_session.js",
+]

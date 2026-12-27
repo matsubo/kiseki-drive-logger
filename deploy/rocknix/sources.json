@@ -1,0 +1,50 @@
+[
+ {
+  "name": "pygame-ce 2.5.8",
+  "licence": "LGPL 2.1",
+  "as": "pygame_ce-2.5.8.tar.gz",
+  "file": "3c8e69088ead310037972c391306ea58e74d7296b35d1890067749235fd554ba.tar.gz",
+  "size": 5300831,
+  "url": "https://files.pythonhosted.org/packages/26/2d/0f942ec31d558a6a1f2fd0df9965ff0055f165ed5b8d36f6509b1f3768a2/pygame_ce-2.5.8.tar.gz"
+ },
+ {
+  "name": "pygame-ce 2.5.8: how its Linux wheel and the libraries in it are built",
+  "licence": "LGPL 2.1",
+  "as": "pygame-ce-2.5.8-build.tar.gz",
+  "file": "938ef9e9eb29c6b1c7f763329b4f4c456f92de9b4c0c541d25bc179eb799b293.tar.gz",
+  "size": 32380,
+  "path": "pygame-ce-2.5.8-build.tar.gz"
+ },
+ {
+  "name": "fluidsynth 2.5.7",
+  "licence": "LGPL 2.1",
+  "as": "fluidsynth-2.5.7.tar.gz",
+  "file": "ce27840221ab00dd59bf27e85ecbba480c6c2a7c9fbec4243658f68f59c07f4a.tar.gz",
+  "size": 2116769,
+  "url": "https://github.com/FluidSynth/fluidsynth/archive/v2.5.7.tar.gz"
+ },
+ {
+  "name": "gcem 012ae73: headers that fluidsynth is built with",
+  "licence": "Apache 2.0",
+  "as": "gcem-012ae73.tar.gz",
+  "file": "34ab0ee87a9eb26d3087fa9b49c2572ea8ee03db0c9705b83648301a3a3fc172.tar.gz",
+  "size": 57846,
+  "url": "https://github.com/kthohr/gcem/archive/012ae73c6d0a2cb09ffe86475f5c6fba3926e200.tar.gz"
+ },
+ {
+  "name": "mpg123 1.33.7",
+  "licence": "LGPL 2.1",
+  "as": "mpg123-1.33.7.tar.bz2",
+  "file": "31d0e35a4ca567ec9b5ebda6c3062bb4435d6d3eacd6ef0d95cadd7854dc03ee.tar.bz2",
+  "size": 1126376,
+  "url": "https://downloads.sourceforge.net/sourceforge/mpg123/mpg123-1.33.7.tar.bz2"
+ },
+ {
+  "name": "libsndfile 1.2.2",
+  "licence": "LGPL 2.1",
+  "as": "libsndfile-1.2.2.tar.xz",
+  "file": "3799ca9924d3125038880367bf1468e53a1b7e3686a934f098b7e1d286cdb80e.tar.xz",
+  "size": 730760,
+  "url": "https://github.com/libsndfile/libsndfile/releases/download/1.2.2/libsndfile-1.2.2.tar.xz"
+ }
+]

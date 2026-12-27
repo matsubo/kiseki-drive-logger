@@ -1,0 +1,26 @@
+name: ほしい機能 / Idea
+description: 足してほしい機能や、直してほしい所を書く / Suggest a function or an improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        日本語でも英語でも書けます。公道のタイムや順位を出す機能は受け付けません。
+        Write in Japanese or English. Functions that time or rank driving on public roads are not accepted.
+  - type: textarea
+    id: need
+    attributes:
+      label: 何をしたいか、何に困っているか / What you want to do, and what is in your way
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: どんな形がよいか / How it could look
+      description: 考えがあれば。 / If you have something in mind.
+  - type: checkboxes
+    id: build
+    attributes:
+      label: 作ること / Building it
+      options:
+        - label: 自分で作ってみたいです。 / I would like to build it myself.

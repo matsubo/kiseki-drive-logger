@@ -1,0 +1,33 @@
+File created on 01/01/2000 at 23:59:59
+
+[header]
+satellites
+time
+latitude
+longitude
+velocity kmh
+heading
+height
+longacc
+latacc
+vertacc
+rollrate
+pitchrate
+yawrate
+
+[channel units]
+g
+g
+g
+deg/s
+deg/s
+deg/s
+
+[comments]
+Synthetic example only
+
+[column names]
+sats time lat long velocity heading height longacc latacc vertacc rollrate pitchrate yawrate
+
+[data]
+010 235959.990 -00075.000000 -00150.000000 0.000 90.00000 +1.000 +0.000 +0.000 +1.000 +0.00 +0.00 +0.00

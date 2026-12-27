@@ -1,0 +1,58 @@
+name: うまく動かない / Something does not work
+description: アプリや入れ方の不具合を知らせる / Report a problem with the app or the installation
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        日本語でも英語でも書けます。先に、サイトの[困った時](https://kiseki-linux.teraren.com/help/)を見てください。
+        Write in Japanese or English. Please look at the [help page](https://kiseki-linux.teraren.com/en/help/) first.
+  - type: input
+    id: version
+    attributes:
+      label: アプリの版 / Version of the app
+      description: 設定 → 情報 にあります。 / It is under 設定 → 情報 (Settings, Info).
+      placeholder: 0.9.4
+    validations:
+      required: true
+  - type: input
+    id: handheld
+    attributes:
+      label: 本体と OS の版 / Handheld and version of its OS
+      placeholder: RG40XX H, ROCKNIX 20261201
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: GPS と OBD の機器、車 / GPS and OBD devices, car
+      description: 関係がありそうな時だけ。番号やアドレスは書かないでください。 / Only if it may matter. No numbers or addresses of the devices.
+      placeholder: RaceBox Micro, OBDLink MX+, ZC33S
+  - type: textarea
+    id: steps
+    attributes:
+      label: 何をしたか / What you did
+      placeholder: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 何が起きたか、どうなるはずだったか / What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: 画像やログ / Picture or log
+      description: あれば。画像に位置やナンバーが写っていないか見てください。 / If you have one. Check that a picture shows no position or number plate.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: 書いてはいけないもの / What must not be in here
+      description: ここは、だれでも読めます。 / Anybody can read this.
+      options:
+        - label: 位置、実際の走行の記録、車のナンバー、車や機器の番号、鍵は入っていません。 / There are no positions, recordings of real drives, number plates, vehicle or device numbers, or keys in it.
+          required: true

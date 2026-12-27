@@ -1,0 +1,157 @@
+<!doctype html>
+<!-- Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE. -->
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>キセキアプリ / セッション波形</title>
+<style>
+:root{color-scheme:dark;--ink:#edf4f5;--muted:#a2b1b8;--edge:#303d44;--lime:#d0fa69;--mono:'SFMono-Medium','Menlo','Consolas',monospace;--columns:minmax(154px,16%) minmax(280px,1fr) minmax(308px,27%)}
+*{box-sizing:border-box}body{margin:0;background:#0b1014;color:var(--ink);font:14px 'Avenir Next','Hiragino Sans','Yu Gothic',sans-serif;font-variant-numeric:tabular-nums}main{margin:auto;width:min(100%,1820px);padding:0 clamp(16px,3.4vw,62px)}header,.actions,nav,footer,.tag,.buttons{display:flex;align-items:center;gap:16px}header{min-height:78px;border-bottom:1px solid var(--edge)}.logo{font:italic 900 29px 'Avenir Next',sans-serif;letter-spacing:-2px;color:var(--lime)}.logo:before{content:'';display:inline-block;transform:skew(-20deg);margin-right:6px;width:12px;height:20px;background:linear-gradient(90deg,currentColor 42%,transparent 42% 58%,currentColor 58%)}h1{font-size:18px;letter-spacing:.09em;margin:0}.tag{font:12px var(--mono);margin-left:auto;color:var(--muted);gap:8px}.tag:before{content:'';width:7px;height:7px;border:2px solid var(--lime);border-radius:50%}nav{min-height:98px;flex-wrap:wrap;padding:16px 0;gap:18px}nav p{margin:0;font:14px var(--mono);color:var(--muted)}#position{display:inline-block;color:var(--ink);letter-spacing:-.03em;font:bold clamp(24px,2.4vw,37px) var(--mono)}#total{padding-left:8px}.buttons{gap:5px}.actions{margin-left:auto}button,select{background:#152027;color:var(--ink);border:1px solid #384950;border-radius:4px;padding:8px 12px;font:inherit;cursor:pointer}button:hover:not(:disabled),select:hover{border-color:var(--lime)}button:disabled{opacity:.42;cursor:default}:focus-visible{outline:2px solid var(--lime);outline-offset:3px}[hidden]{display:none!important}
+.head,.lane,.axis{display:grid;grid-template-columns:var(--columns);align-items:center;gap:16px}.head{font:11px var(--mono);letter-spacing:.09em;color:var(--muted);min-height:34px;border-bottom:1px solid var(--edge)}.lane{height:clamp(105px,calc((100svh - 330px)/var(--n)),242px);border-bottom:1px solid var(--edge)}.scale,.plot{position:relative}.plot{height:100%;background:#0f181e;touch-action:none;user-select:none;cursor:crosshair}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.cursor{position:absolute;top:0;bottom:0;border-left:1px solid #fff;pointer-events:none}.mark{position:absolute;transform:translate(-50%,-50%);width:11px;height:11px;background:#10181c;border:3px solid var(--color);border-radius:50%}.legend{border-left:3px solid var(--color);padding-left:14px}.legend h2{font-size:15px;font-weight:550;margin:0 0 7px}.legend strong{font:600 clamp(20px,2vw,32px) var(--mono);letter-spacing:-.05em;color:var(--color)}.legend small{margin-left:6px;color:var(--muted);font:12px var(--mono)}.legend .lost{font:16px 'Hiragino Sans',sans-serif;color:#ccdae0;letter-spacing:.04em}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:right}.lane .stats{font:clamp(12px,1.1vw,16px) var(--mono)}.coverage{position:relative}.coverage:after{position:absolute;content:'';height:3px;left:10%;right:0;bottom:-10px;background:linear-gradient(to right,var(--color) var(--covered),#2c393f var(--covered))}.scale{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--muted)}.axis{min-height:43px}.axis>span{color:var(--muted);font-size:12px}footer{border-top:1px solid var(--edge);min-height:65px;justify-content:space-between;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:15px 0}footer i{vertical-align:middle;display:inline-block;background:repeating-linear-gradient(120deg,#334049 0 1px,transparent 1px 4px);height:12px;width:22px;margin-right:8px}.keyboard{font-family:var(--mono)}#timeline:focus-visible{outline-offset:1px}#count{font:12px var(--mono);color:var(--muted)}
+@media(max-width:940px){:root{--columns:134px minmax(180px,1fr) 246px}.head,.lane,.axis{gap:10px}header{min-height:64px}.head{letter-spacing:0}nav{min-height:82px}.actions{gap:8px}footer{gap:9px}}
+@media(max-width:730px){:root{--columns:105px minmax(140px,1fr)}main{padding:0 12px}header{gap:12px}h1{font-size:15px}.tag{font-size:10px}.head .stats,.axis>span:last-child{display:none}.lane{height:180px;grid-template-rows:minmax(0,1fr) 48px;row-gap:0}.lane .stats{grid-column:1/-1;padding:0 4px 6px;gap:9px}.stats span:before{content:attr(data-short);display:block;color:var(--muted);font-size:10px;margin-bottom:4px}.legend{padding-left:6px}.legend h2{font-size:13px}.legend small{display:block;margin:4px 0 0}.scale{font-size:10px}.actions{margin:0}nav{gap:8px 12px}.buttons button{padding:6px}.keyboard{display:none}#total{font-size:12px}}
+.scale{height:1.3em}.scale span{position:absolute;transform:translateX(-50%)}.scale span:first-child{transform:none}.scale span:last-child:not(:first-child){transform:translateX(-100%)}
+</style>
+<main>
+<header><div class="logo">キセキ</div><h1>セッション波形</h1><span class="tag">LOCAL / 非公開</span></header>
+<nav aria-label="再生位置と表示項目">
+  <p><output id="position"></output><span id="total"></span></p>
+  <div class="buttons"><button id="previous" aria-label="前の標本">← 前</button><button id="next" aria-label="次の標本">次 →</button></div>
+  <div class="actions"><select id="clock" aria-label="時計の区間" hidden></select><span id="count"></span><select id="group" aria-label="表示する項目" hidden></select></div>
+</nav>
+<div class="head"><span>項目 / カーソル</span><span>経過時間</span><div class="stats"><span>最小</span><span>平均</span><span>最大</span><span>有効率</span></div></div>
+<div id="timeline" tabindex="0" role="slider" aria-label="全項目の共通カーソル" aria-valuemin="0"></div>
+<div class="axis"><span>経過時間</span><div id="scale" class="scale"></div><span></span></div>
+<footer><span><i></i>欠測・区間外　｜　平均は有効区間の時間加重平均</span><span class="keyboard">グラフ上をドラッグ　 /　← → 標本移動　 /　Home・End 両端</span></footer>
+</main>
+<script type="application/json" id="payload">__SESSION_DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), panels=JSON.parse($('payload').textContent).panels;
+const metrics={speed_kmh:['車速','km/h',1],rpm:['回転数','rpm',0],gear:['ギア','段',0],boost_bar:['ブースト','bar',2],pedal_pct:['ペダル','%',1],throttle_pct:['スロットル','%',1],lon_g:['前後 G','g',2],lat_g:['横 G','g',2],combined_g:['合成 G','g',2],coolant_c:['水温','℃',1],oil_c:['油温','℃',1],intake_c:['吸気温','℃',1]};
+const colors=['#63dfee','#ffcb69','#bba2fe','#ff9178','#a3e384'];
+let panel, lanes, stamps, cursor, labelNames;
+const format=(key,v)=>v==null?'—':v.toFixed(metrics[key][2]);
+function time(ns){
+  const ms=Math.round(ns/1e6);
+  return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
+}
+function lower(items,t,at=x=>x){
+  let lo=0,hi=items.length;
+  while(lo<hi){const mid=(lo+hi)>>1;if(at(items[mid])<t)lo=mid+1;else hi=mid}
+  return lo;
+}
+function sample(channel,t){
+  const run=channel.runs[lower(channel.runs,t,line=>line.at(-1)[0])];
+  if(!run || t<run[0][0])return null;
+  const i=lower(run,t,p=>p[0]),b=run[i],a=run[i-1];
+  if(b[0]===t)return b[1];
+  return channel.key==='gear'||t-a[0]<=b[0]-t?a[1]:b[1];
+}
+function seek(t){
+  cursor=Math.max(0,Math.min(panel.duration_ns,Math.round(t)));
+  $('position').textContent=time(cursor);
+  $('timeline').setAttribute('aria-valuenow',cursor/1e9);
+  $('timeline').setAttribute('aria-valuetext',time(cursor));
+  $('previous').disabled=cursor<=stamps[0];$('next').disabled=cursor>=stamps.at(-1);
+  for(const lane of lanes){
+    const v=sample(lane.channel,cursor);
+    lane.value.textContent=v==null?'欠測':format(lane.channel.key,v);
+    lane.value.classList.toggle('lost',v==null);
+    lane.cursor.style.left=lane.x(cursor)+'px';
+    lane.mark.hidden=v==null;
+    if(v!=null)lane.mark.style.top=lane.y(v)+'px';
+  }
+}
+function step(direction){
+  let i=lower(stamps,cursor);
+  if(direction<0)i--;else if(stamps[i]===cursor)i++;
+  if(i>=0 && i<stamps.length)seek(stamps[i]);
+}
+function plot(lane,ticks){
+  const {canvas,channel}=lane, w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  const {minimum:lo,maximum:hi}=channel.stats;
+  const x=lane.x=t=>4+(w-8)*t/(panel.duration_ns||1);
+  const y=lane.y=v=>lo===hi?h/2:14+(h-28)*(hi-v)/(hi-lo);
+  ctx.strokeStyle='#24323a';ctx.beginPath();
+  for(let i=0;i<=ticks;i++){const px=x(i*panel.duration_ns/ticks);ctx.moveTo(px,0);ctx.lineTo(px,h)}
+  for(let i=1;i<4;i++){ctx.moveTo(0,i*h/4);ctx.lineTo(w,i*h/4)}ctx.stroke();
+  // Draw hatching only in uncovered time; independent runs never share a stroke.
+  let end=0;ctx.save();ctx.beginPath();
+  for(const run of channel.runs){
+    const start=run[0][0];
+    if(start>end)ctx.rect(x(end),0,x(start)-x(end),h);
+    end=run.at(-1)[0];
+  }
+  if(end<panel.duration_ns)ctx.rect(x(end),0,x(panel.duration_ns)-x(end),h);
+  ctx.clip();ctx.fillStyle='#1c282f';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#36444d';ctx.beginPath();
+  for(let i=-h/2;i<w;i+=8){ctx.moveTo(i,h);ctx.lineTo(i+h/2,0)}
+  ctx.stroke();ctx.restore();
+  ctx.fillStyle=ctx.strokeStyle=lane.color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.beginPath();
+  for(const run of channel.plot||channel.runs){
+    const [t,v]=run[0];
+    if(run.length===1){ctx.moveTo(x(t)+3,y(v));ctx.arc(x(t),y(v),3,0,Math.PI*2);continue}
+    ctx.moveTo(x(t),y(v));
+    for(let i=1;i<run.length;i++){
+      const [when,value]=run[i];
+      if(channel.key==='gear')ctx.lineTo(x(when),y(run[i-1][1]));
+      ctx.lineTo(x(when),y(value));
+    }
+  }ctx.stroke();
+}
+function draw(){
+  const w=$('scale').clientWidth,ticks=panel.duration_ns?Math.max(2,Math.floor(w/110)):1;
+  $('scale').replaceChildren();
+  for(let i=0;i<=(panel.duration_ns?ticks:0);i++){
+    const label=document.createElement('span');
+    label.style.left=(4+i*(w-8)/ticks)+'px';
+    label.textContent=time(i*panel.duration_ns/ticks);$('scale').append(label);
+  }
+  lanes.forEach(l=>plot(l,ticks));seek(cursor);
+}
+function makeLane(channel,i){
+  const key=channel.key,[,unit]=metrics[key],stats=channel.stats;
+  const lane=document.createElement('section'),color=colors[i];lane.className='lane';lane.style.setProperty('--color',color);
+  const label=labelNames[panel.channels.indexOf(channel)];
+  lane.innerHTML=`<div class="legend"><h2>${label}</h2><strong></strong><small>${unit}</small></div>
+    <div class="plot"><canvas role="img" aria-label="${label}の波形"></canvas><div class="cursor"><i class="mark"></i></div></div>
+    <div class="stats"><span data-short="最小">${format(key,stats.minimum)}</span><span data-short="平均">${format(key,stats.average)}</span><span data-short="最大">${format(key,stats.maximum)}</span><span data-short="有効率" class="coverage" style="--covered:${100*stats.coverage}%">${stats.coverage==null?'—':(100*stats.coverage).toFixed(1)+'%'}</span></div>`;
+  $('timeline').append(lane);
+  const get=s=>lane.querySelector(s), area=get('.plot');
+  function scrub(e){const rect=area.getBoundingClientRect();seek((e.clientX-rect.left-4)*panel.duration_ns/(rect.width-8))}
+  area.onpointerdown=e=>{area.setPointerCapture(e.pointerId);$('timeline').focus({preventScroll:true});scrub(e)};
+  area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))scrub(e)};
+  return {channel,color,canvas:get('canvas'),value:get('strong'),cursor:get('.cursor'),mark:get('.mark')};
+}
+function showGroup(){
+  $('timeline').replaceChildren();const start=Number($('group').value)*5;
+  lanes=panel.channels.slice(start,start+5).map(makeLane);
+  $('timeline').style.setProperty('--n',lanes.length);
+  const times=new Set();for(const lane of lanes)for(const run of lane.channel.runs)for(const p of run)times.add(p[0]);
+  stamps=Array.from(times).sort((a,b)=>a-b);draw();
+}
+function showClock(){
+  panel=panels[$('clock').selectedIndex];cursor=0;
+  $('total').textContent=' / '+time(panel.duration_ns);
+  $('timeline').setAttribute('aria-valuemax',panel.duration_ns/1e9);
+  $('count').textContent=panel.channels.length+' 項目';
+  const names=panel.channels.map(c=>metrics[c.key][0]);
+  const totals=new Map(),index=new Map();for(const n of names)totals.set(n,1+(totals.get(n)||0));
+  labelNames=names.map(n=>{index.set(n,1+(index.get(n)||0));return totals.get(n)>1?n+' '+index.get(n):n});
+  const group=$('group');group.replaceChildren();group.hidden=names.length<=5;
+  for(let i=0;i<names.length;i+=5)group.add(new Option(`${i+1}–${Math.min(i+5,names.length)}　${labelNames[i]}`,i/5));
+  showGroup();
+}
+$('previous').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('timeline').onkeydown=e=>{
+  const actions={ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),Home:()=>seek(0),End:()=>seek(panel.duration_ns)};
+  if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
+};
+panels.forEach((_,i)=>$('clock').add(new Option('区間 '+(i+1),i)));
+$('clock').hidden=panels.length===1;$('clock').onchange=showClock;$('group').onchange=showGroup;
+showClock();new ResizeObserver(draw).observe($('timeline'));
+</script>
+</html>

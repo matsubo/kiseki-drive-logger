@@ -1,0 +1,25 @@
+---
+// Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
+import Data from '../../components/Data.astro';
+import Page from '../../components/Page.astro';
+import { repository } from '../../open';
+import { languages, text } from '../../text';
+
+export const getStaticPaths = languages;
+const { lang } = Astro.props;
+const { help } = text[lang];
+const ask = repository ? [{ id: 'ask', title: help.ask.title, text: help.ask.text(repository) }] : [];
+const start = help.facts.find(({ id }) => id === 'start')!;
+/** First what helps at once, then the questions, then what one looks up. */
+const rest = [...ask, ...help.facts.filter((one) => one !== start)];
+---
+<Page {lang} path="help/" title={help.title}>
+  <Data slot="head" of={{ '@type': 'FAQPage', inLanguage: lang, mainEntity: help.questions.map(([name, answer]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text: answer.replaceAll('href="/', `href="${Astro.site}`) } })) }} />
+  <p class="lead" set:html={help.answer} />
+  <section class="text" id="start"><h2>{start.title}</h2>{start.text.map((line) => <p set:html={line} />)}</section>
+  <section class="text" id="questions">
+    <h2>{help.asked}</h2>
+    <div class="questions">{help.questions.map(([question, answer]) => <details><summary>{question}</summary><p set:html={answer} /></details>)}</div>
+  </section>
+  {rest.map(({ id, title, text }) => <section class="text" {id}><h2>{title}</h2>{text.map((line) => <p set:html={line} />)}</section>)}
+</Page>

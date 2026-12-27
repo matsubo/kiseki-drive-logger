@@ -1,0 +1,30 @@
+{
+  "schema": "glt.synthetic/1",
+  "session": {
+    "id": "synthetic-midnight", "revision": 1, "origin": "synthetic",
+    "driver_id": "driver-a", "vehicle_id": "car-a", "setup_revision": 1,
+    "owner_id": "owner-b", "custodian_id": "custodian-c", "mode": "CIRCUIT",
+    "closed_use": {"confirmed_stopped": true, "position_matched": true,
+                   "course_id": "virtual", "layout_id": "loop", "revision": 1, "direction": "CCW"}
+  },
+  "layout": {
+    "course_id": "virtual", "id": "loop", "revision": 1, "direction": "CCW",
+    "approved_closed": true, "coordinates": "local-east-north-mm",
+    "positive_side": "right", "gates": [
+      {"id": "start", "from": [0, -1000], "to": [0, 1000]}
+    ]
+  },
+  "run": {
+    "id": "timing-1", "algorithm": "directed-gates/1", "policy_revision": 1,
+    "rearm_mm": 500, "min_lap_ns": 1000000000,
+    "devices": {"virtual-gps": {"max_gap_ns": 80000000, "max_speed_mm_s": 60000}}
+  },
+  "frames": [
+    {"id": "A", "device_id": "virtual-gps", "epoch": 1, "seq": 1, "t_ns": 0,
+     "gps_utc_ns": 1735689599990000000, "rx_ns": 10100000000, "utc_source": "GPS",
+     "xy_mm": [-250, 0], "quality": "valid"},
+    {"id": "B", "device_id": "virtual-gps", "epoch": 1, "seq": 2, "t_ns": 40000000,
+     "gps_utc_ns": 1735689600030000000, "rx_ns": 10110000000, "utc_source": "GPS",
+     "xy_mm": [750, 0], "quality": "valid"}
+  ]
+}

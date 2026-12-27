@@ -1,0 +1,169 @@
+/* Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE. */
+/* The home page: the handheld on a car's bonnet in the sun, with the app's real screens on it, then what the app does, each part with
+   one large screen. All screens stand 1.5rem apart. */
+.home {
+  --between: 1.5rem; --room: 4.875rem; --head: 3.25rem; --title: 3.5rem;
+  background: linear-gradient(#d3ebf7, #aed8ec 24rem, #8fc4de 60rem) no-repeat;
+}
+.home .top .wrap { padding-block: .7rem; }
+.home h2 { line-height: 1.28; letter-spacing: -.02em; }
+.home h3 { font-size: 2rem; }
+.home :is(h1, h2, h3) span { display: inline-block; }
+.home p { max-width: 38em; }
+.home :is(p, dd, .graph figcaption) { text-wrap: pretty; }
+/* The handheld goes beyond the window here and there. */
+.hero, .home main > .circuit { overflow-x: clip; }
+.home p + p { margin-top: .8em; }
+.home .shot { width: 100%; border-radius: .375rem; }
+.home main > section { padding-block: var(--room); background: var(--page); }
+.home main > .pale { background: var(--second); }
+.home .end { margin: 0; width: 100%; padding: 0 max(1.25rem, 50vw - 41.5rem) 2rem; background: var(--page); }
+.home .bottom { margin: 0; }
+.home .button { font-size: 1.5rem; padding: 1rem 3.25rem; white-space: nowrap; }
+figcaption { padding-top: .6rem; font-size: 1rem; line-height: 1.65; }
+
+/* handheld.svg: --u is one unit of it, its body is 1266 wide, its screen of 640x480 lies at 313, 70. */
+.handheld { --u: calc(var(--w) / 1266); --w: 1266px; display: grid; grid-template: "body" auto / var(--w); isolation: isolate; }
+.handheld::before, .handheld::after { content: ""; grid-area: body; pointer-events: none; }
+.handheld::before {
+  width: calc(1400 * var(--u)); height: calc(780 * var(--u)); margin: calc(-10 * var(--u)) 0 calc(-130 * var(--u)) calc(-67 * var(--u));
+  background: url(./assets/handheld.svg) 0 0 / 100% 100% no-repeat;
+}
+.handheld::after { z-index: 1; height: calc(640 * var(--u)); background: url(./assets/glass.svg) 0 0 / 100% 100% no-repeat; }
+.home .handheld img { grid-area: body; width: calc(640 * var(--u)); max-width: none; margin: calc(70 * var(--u)) 0 0 calc(313 * var(--u)); border-radius: 0; }
+
+.opening { display: flex; justify-content: space-between; align-items: center; gap: 3rem; }
+.home .opening p { max-width: none; margin-top: .25rem; font-size: 1.0625rem; line-height: 1.65; }
+.opening p span { display: block; }
+.viewer {
+  --w: min(1266px, 100vw - 3rem, max(860px, (100svh - 16rem) * 1.98));
+  --from: calc(var(--w) * .165); --to: calc(var(--w) * .365);
+  grid-template: "body" auto "choose" auto "words" auto / var(--w); justify-content: center; margin-top: .5rem; padding-bottom: 2rem;
+  background: linear-gradient(transparent var(--from), var(--text) 0 calc(var(--from) + 4px), transparent 0 calc(var(--from) + 9px),
+    var(--orange) 0 var(--to), transparent 0 calc(var(--to) + 5px), var(--text) 0 calc(var(--to) + 9px), transparent 0);
+}
+.viewer figure { display: contents; }
+.viewer figure > * { display: none; }
+.viewer:has(label:nth-of-type(1) :checked) figure:nth-of-type(1) > *,
+.viewer:has(label:nth-of-type(2) :checked) figure:nth-of-type(2) > *,
+.viewer:has(label:nth-of-type(3) :checked) figure:nth-of-type(3) > *,
+.viewer:has(label:nth-of-type(4) :checked) figure:nth-of-type(4) > *,
+.viewer:has(label:nth-of-type(5) :checked) figure:nth-of-type(5) > * { display: block; }
+.viewer figcaption { grid-area: words; justify-self: center; font-size: var(--body); text-align: center; }
+.choose {
+  grid-area: choose; justify-self: center; z-index: 1; display: flex; min-width: 0; margin: .5rem 0 0; padding: .25rem; border: 0;
+  border-radius: .75rem; background: var(--page);
+}
+.choose legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.choose label { position: relative; cursor: pointer; }
+.choose input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choose span { display: block; font-family: var(--display); font-weight: 800; min-width: 7rem; padding: .7rem 1.1rem; border-radius: .55rem; font-size: 1.0625rem; line-height: 1.2; text-align: center; }
+.choose label:hover span { background: var(--second); }
+.choose input:checked + span { background: var(--text); color: var(--page); }
+/* Not :focus-visible: WebKit drops it when the arrow keys move the choice. */
+.choose input:focus + span { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+.split > :not(h2) { padding-top: .4rem; }
+.home main > .real { padding-top: 0; }
+.real img { width: 100%; height: min(60vw, 1100px); object-fit: cover; object-position: 50% 0; }
+.real .split { margin-top: 3.5rem; }
+
+.home main > .watch { padding-top: 0; }
+.cluster { display: grid; grid-template: "boost graph gear" "shift graph g" / 1fr 2fr 1fr; gap: 2rem var(--between); margin-top: 3.25rem; }
+.boost { grid-area: boost; }
+.shift { grid-area: shift; }
+.graph { grid-area: graph; }
+.gear { grid-area: gear; }
+.g { grid-area: g; }
+.cluster b { margin-right: .4em; font-size: 1.1875rem; }
+.home .safety { max-width: none; margin-top: 2.5rem; }
+
+.stagger { display: grid; grid-template-columns: 1fr 1fr; gap: var(--between); }
+.stagger h2 { margin-bottom: 1.25rem; }
+.stagger h2 ~ img { margin-top: 2rem; }
+.stagger > div + div { padding-top: 2.5rem; }
+.stagger > div + div img { margin-bottom: 1.75rem; }
+
+.home main > .circuit { background: var(--orange); }
+.circuit h2 { font-size: 4rem; }
+/* The screen begins where the text does; the left end of the handheld lies beyond the edge of the window. */
+.cockpit { display: flex; justify-content: space-between; align-items: center; margin-top: 2.75rem; }
+.cockpit .handheld { flex: none; margin-left: -313px; }
+.pair { display: grid; gap: var(--between); width: 320px; }
+
+.side { display: grid; grid-template-columns: 1fr 640px; gap: 4.5rem; align-items: center; }
+.side.flip { grid-template-columns: 640px 1fr; }
+.side h2 { margin-bottom: 1.25rem; }
+.home main > .touge { background: var(--sky); }
+
+.edge { width: min(70rem, 100%); margin: 3.5rem auto; }
+.month { display: grid; grid-template-columns: 640px 320px 1fr; gap: var(--between); align-items: center; }
+.month h3 { margin-bottom: .9rem; }
+.stack { display: grid; gap: var(--between); }
+.stack img { height: 228px; object-fit: cover; object-position: top; }
+
+.home main > .send { padding-top: 0; }
+.home .send .shot { height: auto; aspect-ratio: 640 / 322; object-fit: cover; object-position: top; }
+
+.kit { display: grid; grid-template-columns: 45rem 1fr; gap: 4rem; align-items: center; }
+.kit img { width: 100%; border-radius: .375rem; }
+.kit dt { margin-top: 1.1rem; font-size: 1.375rem; font-weight: 700; }
+.kit h2 + p { margin-top: .75rem; }
+.first { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 4rem; margin-top: 4rem; }
+.first h2 { grid-column: 1 / -1; }
+.first ol { padding: 0; list-style: none; counter-reset: step; font-size: 1.25rem; }
+.first li { position: relative; padding: .3rem 0 .3rem 3.25rem; line-height: 1.6; counter-increment: step; }
+.first li::before { content: counter(step); position: absolute; left: 0; font: 800 1.4em/calc(1.6em / 1.4) var(--display); }
+.home .first .button { margin-bottom: 1.25rem; padding: 1.4rem 5rem; font-size: 1.875rem; }
+
+.open p { margin-top: 1.25rem; }
+.open .links { margin-top: 1.5rem; font-weight: 700; }
+.new { align-self: center; }
+.home .new h3 { font-size: 1.5rem; }
+.new ul { margin-top: .75rem; padding-left: 1.3em; }
+
+@media (max-width: 87rem) {
+  .home { --head: clamp(2.375rem, 3.6vw, 3.25rem); --title: clamp(2.5rem, 4vw, 3.5rem); }
+  .circuit h2 { font-size: clamp(2.75rem, 4.4vw, 4rem); }
+  .side, .side.flip, .kit { grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .cockpit { display: block; }
+  .cockpit .handheld { --w: min(1266px, 100vw - 3rem); width: 100%; margin: 0; justify-content: center; }
+  .pair { grid-template-columns: 320px 320px; justify-content: end; width: auto; margin-top: 2.5rem; }
+  .month { grid-template-columns: 2fr 1fr; }
+  .month > :last-child { grid-column: 1 / -1; }
+  .stack { align-self: stretch; grid-template-rows: 1fr 1fr; }
+  .stack img { height: 100%; min-height: 0; }
+}
+@media (max-width: 56rem) {
+  .home { --room: 4.25rem; --head: min(2.0625rem, 8.1vw); --title: min(2.625rem, 10.4vw); }
+  .home h3 { font-size: 1.625rem; }
+  .circuit h2 { font-size: var(--head); }
+  .opening { display: block; padding-top: 1rem; }
+  .home .opening p { margin-block: .75rem 1.25rem; }
+  .opening p span { display: inline; }
+  .split, .stagger, .side, .side.flip, .kit, .first { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .split > :not(h2), .stagger > div + div { padding-top: 0; }
+  .drag img, .send img { order: -1; }
+  /* The handheld is wider than the window, so that its screen can be read; to the left and right of it the controls are cut. */
+  .viewer { --w: max(100vw - 1rem, min(144vw, 40rem)); margin-top: 2rem; }
+  .choose { width: calc(100vw - 1.5rem); max-width: 34rem; margin-top: 1.75rem; }
+  .choose label { flex: auto; }
+  .choose span { min-width: 0; padding: .9rem .25rem; font-size: .9375rem; }
+  .viewer figcaption { width: calc(100vw - 2.5rem); }
+  .real img { height: auto; aspect-ratio: 1; object-position: 62% 50%; }
+  .real .split { margin-top: 2.25rem; }
+  .cluster { grid-template: "graph graph" "boost shift" "gear g" / 1fr 1fr; margin-top: 2rem; }
+  .cluster b { display: block; }
+  .cockpit { margin-top: 2rem; }
+  /* Its screen is as wide as the text. */
+  .cockpit .handheld { --w: calc((100vw - 2.5rem) / .50553); }
+  .pair { grid-template-columns: 1fr 1fr; }
+  .edge { margin-block: 2.5rem; }
+  .month { grid-template-columns: minmax(0, 1fr); }
+  .month > :last-child { order: -1; }
+  .stack { grid-template: auto / 1fr 1fr; }
+  .stack img { height: auto; }
+  .first ol { font-size: 1.125rem; }
+  .home .first .button { display: block; text-align: center; }
+}

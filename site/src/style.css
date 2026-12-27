@@ -1,0 +1,67 @@
+/* Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE. */
+/* The paint of a racing car in daylight: powder blue, navy and, rarely, orange. Text is navy on white or pale blue, in the reader's
+   own font; headings, names and buttons are in M PLUS 1. */
+:root {
+  --page: #fff; --second: #e6f2f8; --sky: #9fcfe6; --text: #0c2135; --quiet: #38506a; --orange: #f26a1b;
+  --small: .9375rem; --body: 1.0625rem; --head: 1.625rem; --title: clamp(2rem, 4.6vw, 3.75rem);
+  --display: "M PLUS 1", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --line: 41rem; --gap: clamp(4rem, 9vw, 7.5rem);
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1.5rem; }
+body {
+  margin: 0; background: var(--page); color: var(--text); overflow-wrap: anywhere;
+  font: 400 var(--body)/1.8 "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+}
+:lang(ja) { line-break: strict; }
+body:lang(en) { line-height: 1.65; font-family: system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+a:hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 3px solid currentcolor; outline-offset: 3px; }
+b { font-weight: 700; }
+time, .whole { white-space: nowrap; }
+
+h1, h2, h3, .name, .button { font-family: var(--display); font-weight: 800; }
+h1, h2, h3 { margin: 0; line-height: 1.35; font-feature-settings: "palt"; }
+h1:lang(ja), h2:lang(ja), h3:lang(ja) { word-break: keep-all; word-break: auto-phrase; }
+h1 { font-size: var(--title); line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: var(--head); }
+h3 { font-size: var(--body); }
+p, ul, ol, dl, pre, table, figure { margin: 0; }
+.wrap { width: min(83rem, 100% - 2.5rem); margin-inline: auto; }
+.small { font-size: var(--small); color: var(--quiet); }
+.links { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; padding: 0; list-style: none; }
+.links a { padding-block: .3rem; }
+[aria-current] { font-weight: 700; text-decoration: none; }
+.button {
+  display: inline-block; padding: .95rem clamp(1rem, 5vw, 2.25rem); border-radius: .75rem; background: var(--text); color: var(--page);
+  line-height: 1.5; text-decoration: none;
+}
+.button:hover { background: #1c4467; }
+.button:focus-visible { outline-color: var(--text); }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: .5rem; z-index: 1; padding: .5rem 1rem; background: var(--page); }
+
+.amazon { display: block; }
+.amazon a { white-space: nowrap; }
+.ad { margin-left: .25em; font-size: var(--small); color: var(--quiet); }
+
+/* Above and below every page. */
+.top .wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2.25rem; padding-block: 1.25rem; }
+.top a { text-decoration: none; padding-block: .3rem; }
+.top a:hover { text-decoration: underline; }
+.top .name { margin-right: auto; font-size: 1.125rem; }
+.top .links { gap: 0 2.25rem; }
+.end { margin-top: var(--gap); }
+.end .links { gap: .25rem; }
+.end li + li::before { content: "/"; margin-right: .25rem; }
+.bottom { margin-top: 2.5rem; padding-block: 2.5rem 3.5rem; background: var(--text); color: #dce8f0; }
+.bottom p { max-width: 48rem; margin-top: 1rem; }
+
+@media (min-width: 64rem) { :root { --body: 1.125rem; } }
+@media (max-width: 43rem) {
+  .top .wrap { gap: 0 1.5rem; }
+  .top nav { order: 1; width: 100%; }
+  .top .links { gap: 0 1.5rem; }
+}

@@ -1,0 +1,5 @@
+/node_modules/
+/dist/
+/.astro/
+# What is published, brought by site.yml. Without it the pages say that nothing is out yet.
+/stable.json
