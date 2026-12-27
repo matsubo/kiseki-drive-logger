@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 import pygame
 
-from dm_core import fmt, fmt_laptime
+from dm_core import T, fmt, fmt_laptime
 from dm_ghost import _intersect
 from dm_model import load_courses
-from drive_mode_ui import DriveModeUI
+from drive_mode_ui import MODES, DriveModeUI
 
 
 # Where each facility's own drawing puts the timing line, as a point on the road, and the compass
@@ -183,6 +183,25 @@ class CircuitTests(unittest.TestCase):
             self.assertEqual((one, one_size), (fmt(ui.timer.delta(), '+.2f'), 87))
             self.assertLess(dict(rest)[fmt_laptime(ui.timer.elapsed)], 50)
             clock[0] += 100
+
+    def test_the_edges_are_the_shift_light_on_the_lap_timer_and_the_gear(self):
+        ui = self.ui
+        ui.warn = {'oil': 140, 'coolant': 120}
+        ui.hub.log.folder = self.config  # No band, no flash.
+
+        def lit(mode, panel, rpm):
+            ui._enter(mode, [p.key for p in MODES[mode].panels].index(panel))
+            ui.tm.rpm = rpm
+            ui.render()
+            edges = {ui.screen.get_at((x, y))[:3] for x in (1, 8, 631, 638) for y in (60, 240, 420)}
+            self.assertEqual(len(edges), 1)
+            return edges == {T.crit}
+
+        at = ui.setup.shift_rpm
+        for mode, panel, rpm, light in ((1, 'lap', at - 1, False), (1, 'lap', at - .5, True), (1, 'gear', at + 300, True),
+                                        (1, 'gear', None, False), (1, 'g', at + 300, False), (0, 'gear', at + 300, False)):
+            with self.subTest(mode=mode, panel=panel, rpm=rpm):
+                self.assertEqual(lit(mode, panel, rpm), light)
 
     def test_a_lap_that_does_not_count_is_not_shown_large(self):
         ui = self.ui

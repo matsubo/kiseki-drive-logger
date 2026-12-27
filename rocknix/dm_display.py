@@ -47,6 +47,8 @@ _INVERSION_GAP_S = 1 / SCREEN_MAX_HZ
 # dm_cameras.STROBE_AREA of the screen; each strobe swings only to the band's colour dimmed by _DIM.
 _BORDER = 8
 _DIM = .35
+# The shift light on the circuit's lap timer and gear: both edges, between header and key bar, left free by the panels.
+_EDGES = pg.Rect(0, 45, 12, 387), pg.Rect(628, 45, 12, 387)
 # Over the camera's limit the whole screen turns this much (of 255) toward red: no further, so the
 # red speed still reads on it (4.7:1).
 _TINT = 70
@@ -785,6 +787,9 @@ class Display:
                 getattr(self, key)(ui)
             if ui.show_max:
                 self._max_frame()
+            if mode.key == 'circuit' and key in ('lap', 'gear') and self.shift_light(ui):
+                for edge in _EDGES:
+                    pg.draw.rect(self.s, T.crit, edge)
         self.footer(ui, mode, peaks, shown is not None)
         if screen == 'tint':
             self.s.blit(self.tint, (0, 0))  # Under the band and 減速, which stay as readable as ever.
@@ -985,14 +990,16 @@ class Display:
     def pressure(self, value):
         return fmt(conv_pressure(value, self.pu), PRESSURE_FMT[self.pu], True)
 
+    def shift_light(self, ui):
+        """For now, even over peaks. It agrees with the live number: 5999.5 reads 6000 and lights up."""
+        return self.raw.rpm is not None and nearest(self.raw.rpm) >= ui.setup.shift_rpm
+
     def dash(self, ui):
         t, peak = self.tm, ui.show_max
         rpm = t.peak_rpm if peak else t.rpm
-        live = self.raw.rpm  # The shift light is for now, even over peaks.
         self.face.dashboard(
             self.color, rpm=rpm, threshold=ui.setup.shift_rpm,
-            # The light agrees with the live number: 5999.5 reads 6000 and lights up.
-            shift=live is not None and nearest(live) >= ui.setup.shift_rpm,
+            shift=self.shift_light(ui),
             tach=t.peak_rpm if peak else self.gauge.rpm,
             gear=t.gear or None, speed=conv_speed(t.peak_speed if peak else t.speed, self.su),
             coolant=conv_temp(t.peak_coolant_c if peak else t.coolant_c, self.tu),
@@ -1059,7 +1066,7 @@ class Display:
     def shift(self, ui):
         t, s = self.tm, ui.setup
         rpm = t.peak_rpm if ui.show_max else t.rpm
-        up = nearest(self.raw.rpm or 0) >= s.shift_rpm  # The shift light is for now, even over peaks.
+        up = self.shift_light(ui)
         self.face.revs(t.peak_rpm if ui.show_max else self.gauge.rpm, s.shift_rpm, up, 180, 57, self.color)
         self.face.text('MAX RPM' if ui.show_max else 'ENGINE SPEED', 25, 212, 24)
         self.face.number(whole(rpm), 213, 292, 118, T.crit if up else T.text, 386)
