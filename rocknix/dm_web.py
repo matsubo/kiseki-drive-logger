@@ -212,6 +212,8 @@ class WebPanel:
         linked = Credential(config_dir)
         if linked.load() and linked.target is not None:
             note_account(config_dir, linked.target.handle, new=False)  # Linked before 0.8.5.
+        # (summary, position, utc) as he last sent a whole run by hand, or None. The UI keeps it in settings.json.
+        self.manual, self.changed = None, False
         self.ghost = None  # Controller-owned, RAM-only. Stage here, arm separately in Circuit.
         self.worker = None
         self.stop = None
@@ -303,6 +305,15 @@ class WebPanel:
         """The Web holds this run with everything 詳細で送り直す could add: nothing to send."""
         return self.received is not None and not additions(self.received, True, True, True,
                                                            self.session in self.fuller)
+
+    def _usual(self):
+        """(summary, position, utc) that sending a run begins with: what auto-send sends while it is on, else what he
+        last sent by hand; before that the least."""
+        choice = self.auto.choice
+        summary, position, utc = (
+            (choice == 'summary', choice in ('position', 'full'), choice == 'full') if self.auto.on
+            else self.manual or (True, False, False))
+        return summary and self.device.supports_summary, position, utc
 
     def resend_adds(self):
         """What 詳細で送り直す adds to the received run with the location and date chosen now."""
@@ -449,7 +460,7 @@ class WebPanel:
             self.credential, self.target = data
             self.saved = self.linked = True
             self.renews = getattr(self.credential, 'refresh', None) is not None
-            self.summary = self.session is not None and self.device.supports_summary
+            self.summary, self.position, self.utc = self._usual() if self.session else (False,) * 3
             self.screen = 'options' if self.session else 'linked'
         elif kind == 'probed':
             # What the Web offers is noted by the link check: the list follows it.
@@ -741,9 +752,10 @@ class WebPanel:
                 args = self.directory, self.session
                 self._run('excerpt', lambda stop, notices: ('excerpt', excerpt_duration(*args, stop)))
             elif button in ('LEFT', 'RIGHT') and self.device.supports_summary:
-                self.summary = button == 'LEFT'
-                if self.summary:
-                    self.position = self.utc = False
+                if button == 'LEFT':
+                    self.summary, self.position, self.utc = True, False, False
+                elif self.summary:
+                    self.summary, (_, self.position, self.utc) = False, self._usual()
             elif button == 'X' and not self.summary:
                 self.position = not self.position
             elif button == 'Y' and not self.summary:
@@ -825,6 +837,8 @@ class WebPanel:
         directory, session, unreadable, auto = self.directory, self.session, self.excluded == 'data', self.auto
         kind = 'excerpt' if self.excerpt else 'summary' if self.summary else 'detail'
         position, utc = self.position, self.utc
+        if replace is None and kind != 'excerpt' and self.manual != (self.summary, position, utc):
+            self.manual, self.changed = (self.summary, position, utc), True
         action = 'send' if replace is None else 'resend'
         what = _what(kind, review, *((self.position, self.utc) if kind != 'summary' else ()),
                      **({'speed': self.include_speed} if kind == 'excerpt' else {}))

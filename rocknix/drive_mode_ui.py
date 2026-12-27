@@ -297,6 +297,7 @@ class DriveModeUI:
         self.zero_at = None  # When it last took a measured value (wall clock), if known.
         self.zero_message = ''
         self.auto_choice, self.auto_visibility = 'off', 'private'
+        self.web_manual = None  # WebPanel.manual
         self.record_hz = dict(RECORD_HZ)
         # グラフ: each driving mode's six lines ([reading, span]), the one ↑↓ chose, and the row in the
         # list of readings while A has it open.
@@ -349,6 +350,7 @@ class DriveModeUI:
         self.watch.choose(self.storage_index)
         self.disk, self.working = DiskLight(), None  # Its disk is being written ('write') or read ('read').
         self.web = WebPanel(config_dir)
+        self.web.manual = self.web_manual
         self.auto = self.web.auto
         self.auto.choice, self.auto.visibility = self.auto_choice, self.auto_visibility
         self.auto.own = self.own
@@ -458,6 +460,11 @@ class DriveModeUI:
             self.storage_index = 1
         if saved.get('web_auto') in AUTO_FORMATS:
             self.auto_choice = saved['web_auto']
+        manual = saved.get('web_manual')
+        if isinstance(manual, dict):
+            chosen = tuple(manual.get(key) for key in ('summary', 'position', 'utc'))
+            if all(isinstance(value, bool) for value in chosen) and not (chosen[0] and any(chosen[1:])):
+                self.web_manual = chosen
         if saved.get('web_visibility') in VISIBILITIES:
             self.auto_visibility = saved['web_visibility']
         rates = saved.get('record_hz')
@@ -512,6 +519,8 @@ class DriveModeUI:
                 'record_hz': self.record_hz, 'graph': self.graph}
         if self.auto.visibility != 'private':
             data['web_visibility'] = self.auto.visibility
+        if self.web.manual is not None:
+            data['web_manual'] = dict(zip(('summary', 'position', 'utc'), self.web.manual))
         data['imu'] = imu = {'zero': 'auto' if self.zero_auto else 'manual'}
         level = self.hub.leveling
         if level is not None:
@@ -1867,6 +1876,9 @@ class DriveModeUI:
         if auto.changed:
             auto.changed = False
             self._save(durable=not auto.on)  # A power cut must not turn it back on.
+        if self.web.changed:
+            self.web.changed = False
+            self._save()
         self._take_courses()
         if (auto.files.untold and self.notice is None and not log.enabled and (self.speed_kmh or 0) < 5
                 and self.panel.key != 'web'):

@@ -574,7 +574,8 @@ def draw(d, panel, tabs=None):
             for x, label, include in ((36, '緯度・経度', panel.position), (335, 'GPS 日時', panel.utc)):
                 d.text(x, 327, label, 'jp')
                 d.text(x + 240, 327, '許可' if include else '除外', 'jp', T.warn if include else T.cold, 'right')
-        center(367, '受領後に内容を増やすには「詳細で送り直す」', 'note', T.warn)
+        center(367, MAPLESS_NOTE if state == 'options' and not panel.position else
+               '受領後に内容を増やすには「詳細で送り直す」', 'note', T.warn)
         if state == 'options':
             center(407, 'R1 で間引きのない GPS 区間を選択できます。', 'note', T.muted)
             if not panel.summary:
