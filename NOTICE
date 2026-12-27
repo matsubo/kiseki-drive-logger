@@ -53,7 +53,8 @@ Our own list of speed cameras: Creative Commons Attribution 4.0
 ---------------------------------------------------------------
 rocknix/cameras-own.json: Copyright (C) 2026 suisupokun, https://creativecommons.org/licenses/by/4.0/, not under the GPL.
 Nothing in it is from OpenStreetMap, and it stays a file of its own: the app reads both lists and joins them only while it
-runs. Each entry names the publications that prove it. The positions are computed from two sources, both edited:
+runs. Each entry names the publications that prove it. The positions are computed, with an expected error
+of 60 to 130 m along the road (error_m in each entry), from two sources, both edited:
 出典：「交通事故統計情報のオープンデータ」（警察庁）を加工して作成（公共データ利用規約 第1.0版）
 https://www.npa.go.jp/publications/statistics/koutsuu/opendata/index_opendata.html
 出典：「国土数値情報（道路データ）」（国土交通省）を加工して作成（CC BY 4.0）
