@@ -1,5 +1,5 @@
 # Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
-"""Make a release: check its ZIP, sign its description, write the files to upload.
+"""Make a release: check its ZIP, sign its description, write the files that release.py offers.
 
     P="uv run --no-project --python 3.14.11 python -B deploy/rocknix/publish.py"
     $P keys FOLDER                  once: both signing keys

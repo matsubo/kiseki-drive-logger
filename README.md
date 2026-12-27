@@ -23,7 +23,6 @@ Anybody can read the issues. Leave out positions, recordings of real drives, num
 You need Linux or macOS and [uv](https://docs.astral.sh/uv/), but no handheld and no car. The tests use made-up data and reach no network.
 
 ```sh
-umask 022
 uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.py
 ```
 
@@ -31,19 +30,15 @@ uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.
 
 ## Find your way in the code
 
-[How it works](https://kiseki-linux.teraren.com/en/design/) follows a reading from the sensor to the screen and the files, and says what to touch when you add something.
+[How it works](https://kiseki-linux.teraren.com/en/design/) follows a reading from the sensor to the screen and the files, and says what to touch when you add something. How to send a change is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Folder | What is in it |
 |---|---|
 | `rocknix/` | The app, its data and its tests |
 | `src/glt/`, `tests/` | Parts that the app shares with older tools for a computer, those tools, and their tests |
-| `deploy/rocknix/` | Start script, the ZIP, and the recipe of the Python that comes with the app |
-| `site/`, `deploy/site/` | The website |
+| `deploy/rocknix/` | Start script, the ZIP, the recipe of the Python that comes with the app, and [how a version goes out](docs/release.md) |
+| `site/`, `deploy/site/` | The website, and what brings it to its server |
 | `docs/` | Guides, in Japanese: [the app](docs/rocknix.md); [circuits](docs/research/jp-circuits.md), [roads](docs/research/jp-passes.md) and [speed cameras](docs/research/jp-cameras.md) and their sources; the tools for a computer: [recorder](docs/core.md), [screen](docs/native.md), [live view](docs/live.md), [receivers](docs/receivers.md), [import](docs/intake.md), [backup](docs/backup.md), [bundle](docs/bundle.md) |
-
-## Where this code comes from
-
-This repository is exported from the author's working repository, one commit at a time. Changes that are accepted here are applied there, with credit to whoever wrote them, and come back with the next export. How to send one is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

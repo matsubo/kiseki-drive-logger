@@ -1,0 +1,148 @@
+# On main: a version higher than the one that is out, and the pages of the site if they changed, go out by themselves (docs/release.md).
+# UPDATE_KEY, the only secret, belongs to the environment `release`, which main alone may use. The jobs that hold it run nothing but
+# this repository's own Python and GitHub's own actions: what others wrote (npm, pip) runs in the jobs before them.
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      back:
+        description: 'A version to offer again, such as 0.9.4. Empty: what a push does'
+
+permissions:
+  contents: read
+
+# One after the other, never cut off.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  test:
+    if: ${{ !inputs.back }}
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/test.yml
+
+  app:
+    needs: test
+    # The repository variable RELEASES=off holds every version back, but not the way back.
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main'
+      && (inputs.back || (needs.test.result == 'success' && vars.RELEASES != 'off')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write # the releases and their tags
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/python
+      - name: Offer an old version again
+        if: inputs.back
+        env:
+          BACK: ${{ inputs.back }}
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: python -B deploy/rocknix/release.py back "$BACK"
+      - name: Is there a higher version?
+        id: new
+        if: ${{ !inputs.back }}
+        run: |
+          version=$(python -B deploy/rocknix/release.py new)
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.new.outputs.version
+        with:
+          name: runtime
+          path: ${{ runner.temp }}
+      - name: The archive, as it was tested
+        if: steps.new.outputs.version
+        env:
+          APP: ${{ needs.test.outputs.app }}
+        run: |
+          python -B deploy/rocknix/deploy.py build "$RUNNER_TEMP/app.zip"
+          echo "$APP  $RUNNER_TEMP/app.zip" | sha256sum --check
+      - name: Offer it
+        if: steps.new.outputs.version
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: python -B deploy/rocknix/release.py app "$RUNNER_TEMP/app.zip" "$RUNNER_TEMP/runtime.squashfs"
+
+  # After the version, which the pages name and lead to.
+  build-pages:
+    needs: [test, app]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.test.result != 'failure' && needs.app.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/python
+      - run: python -B deploy/rocknix/release.py told site/stable.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: site/package.json
+      - run: bun install --frozen-lockfile && bun run build && bun run verify
+        working-directory: site
+      - name: Pack them, the same pages into the same bytes
+        run: tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=a+rX,u+w,go-w -C site/dist -cf - . | gzip -n9 >pages.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages
+          path: pages.tar.gz
+          compression-level: 0
+          retention-days: 3
+
+  pages:
+    needs: build-pages
+    if: ${{ !cancelled() && needs.build-pages.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write # the release `live`
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/python
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pages
+          path: ${{ runner.temp }}
+      - run: python -B deploy/rocknix/release.py pages "$RUNNER_TEMP/pages.tar.gz"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+
+  # The site fetches by itself, every two minutes (deploy/site/pull.py). A red run here says that it did not.
+  shown:
+    needs: [app, pages]
+    if: ${{ !cancelled() && (needs.app.result == 'success' || needs.pages.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/python
+      - run: python -B deploy/rocknix/release.py shown
+        env:
+          GH_TOKEN: ${{ github.token }}

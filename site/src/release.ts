@@ -1,6 +1,6 @@
 // Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
 // What the pages tell about the app, each from its one source: the history and the handhelds from the app's own files,
-// the downloads from the description that is published (site.yml brings it as stable.json; without it nothing is out yet).
+// the downloads from the description that is published (release.yml brings it as stable.json; without it nothing is out yet).
 import sources from '../../deploy/rocknix/sources.json';
 import targets from '../../deploy/rocknix/targets.json';
 import python from '../../rocknix/dm_version.py?raw';

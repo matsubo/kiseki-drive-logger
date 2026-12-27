@@ -23,7 +23,6 @@ Issues は、だれでも読めます。位置、実際の走行の記録、車�
 Linux か macOS と [uv](https://docs.astral.sh/uv/) が要ります。本体も車も要りません。テストは作ったデータを使い、ネットワークにつなぎません。
 
 ```sh
-umask 022
 uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.py
 ```
 
@@ -31,19 +30,15 @@ uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.
 
 ## コードの歩き方
 
-[しくみ](https://kiseki-linux.teraren.com/design/)に、値がセンサーから画面とファイルに届くまでと、何かを足す時に触る所を書いています。
+[しくみ](https://kiseki-linux.teraren.com/design/)に、値がセンサーから画面とファイルに届くまでと、何かを足す時に触る所を書いています。変更の送り方は [CONTRIBUTING.md](CONTRIBUTING.md)（英語）にあります。
 
 | フォルダー | 中身 |
 |---|---|
 | `rocknix/` | アプリ、そのデータとテスト |
 | `src/glt/`、`tests/` | アプリが PC 用の古い道具と一緒に使う部分、その道具とテスト |
-| `deploy/rocknix/` | 起動スクリプト、ZIP、アプリと一緒に配る Python の作り方 |
-| `site/`、`deploy/site/` | サイト |
+| `deploy/rocknix/` | 起動スクリプト、ZIP、アプリと一緒に配る Python の作り方、[版の出し方](docs/release.md)（英語） |
+| `site/`、`deploy/site/` | サイトと、サイトをサーバーに届ける仕組み |
 | `docs/` | 手引き：[アプリ](docs/rocknix.md)。データの出どころ：[サーキット](docs/research/jp-circuits.md)、[峠と公道](docs/research/jp-passes.md)、[オービス](docs/research/jp-cameras.md)。PC 用の道具：[記録](docs/core.md)、[画面](docs/native.md)、[ライブ計器](docs/live.md)、[受信試験](docs/receivers.md)、[取り込み](docs/intake.md)、[バックアップ](docs/backup.md)、[配備の準備](docs/bundle.md) |
-
-## このコードの出どころ
-
-このリポジトリは、作者が作業しているリポジトリから、コミットごとに書き出したものです。ここで受け入れた変更は、書いた人の名前を添えて作業用のリポジトリに入れ、次の書き出しでここに戻ります。送り方は [CONTRIBUTING.md](CONTRIBUTING.md)（英語）にあります。
 
 ## ライセンス
 

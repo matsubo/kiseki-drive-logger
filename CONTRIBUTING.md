@@ -12,7 +12,7 @@ Write in the [issues](../../issues) what you want to do and what is in your way.
 2. Run the quick tests ([README](README.md#run-the-tests)). They also run on your pull request.
 3. Open a pull request that says what changes for the driver. If a screen changes, add a picture of it.
 
-The author works in another repository, from which this one is exported. An accepted change is applied there with credit to you and comes back here with the next export, so your pull request is closed rather than merged.
+An accepted change is merged here, under your name. What is on `main` goes out: a change of the site at once, a change of the app with the next version ([docs/release.md](docs/release.md)). So leave `VERSION` as it is.
 
 ## Leave out
 
