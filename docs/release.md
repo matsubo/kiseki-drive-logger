@@ -32,7 +32,7 @@ If GitHub is away, the site goes on with what it has. The server holds no login 
 
 ## The keys
 
-`UPDATE_KEY` is a secret of the environment `release`, which only `main` may use. The jobs that hold it run this repository's own Python and actions by GitHub, nothing else. Its public half is `rocknix/update-1.pem`; `update-2.pem` belongs to a spare key that is not at GitHub.
+`UPDATE_KEY` is a secret of the environment `release`, which only `main` may use. The jobs that hold it run this repository's own Python and actions by GitHub, nothing else. Its public half is `rocknix/update-2.pem`, in use since 0.9.5; `update-1.pem`, which signed the versions before, belongs to the reserve key, which is not at GitHub. The app takes either.
 
 Whoever can write to `main` can put out a version and pages, and can change the workflow so that it shows the key. That is why outside changes are read before they are merged. They reach no further than the site's pages and the app.
 
