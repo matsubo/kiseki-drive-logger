@@ -104,6 +104,11 @@ class Repository(unittest.TestCase):
             found += [f'{name}: {what}' for what, pattern in never.items() if re.search(pattern, data)]
         self.assertEqual(found, [])
 
+    def test_the_address_of_this_repository_is_one(self):
+        found = {re.search(r'https://github\.com/[\w-]+/kiseki[\w.-]*', (ROOT / name).read_text())[0]
+                 for name in ('site/src/open.ts', '.github/ISSUE_TEMPLATE/config.yml', 'deploy/site/pull.py')}
+        self.assertEqual(len(found), 1, found)
+
 
 if __name__ == '__main__':
     unittest.main()

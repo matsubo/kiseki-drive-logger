@@ -7,5 +7,5 @@ contact_links:
     url: https://kiseki-linux.teraren.com/en/help/
     about: Questions, and what to do if the app does not start. Please look here first.
   - name: 安全に関わる問題 / Security problem
-    url: https://github.com/matsubo/kiseki-drive-logger/security/advisories/new
+    url: https://github.com/matsubo/kiseki-linux/security/advisories/new
     about: Issues に書かず、非公開で知らせてください。 / Please report it privately, not in an issue.

@@ -30,7 +30,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import zipfile
 
-FROM = os.environ.get('FROM', 'https://github.com/matsubo/kiseki-drive-logger/releases/download/')
+FROM = os.environ.get('FROM', 'https://github.com/matsubo/kiseki-linux/releases/download/')
 SITE = os.environ.get('SITE', 'https://kiseki-linux.teraren.com/')
 DATA, KEYS = Path(os.environ.get('DATA', '/data')), Path(os.environ.get('KEYS', '/etc/kiseki'))
 EVERY, SHOWN = 120, int(os.environ.get('SHOWN', '120'))  # Seconds between two looks; that the site may take to show what is new.
@@ -298,8 +298,15 @@ def look():
 
 def main():
     if sys.argv[1:2] == ['late']:
-        with urlopen(sys.argv[2], timeout=30) as reply:
-            ago = time.time() - int(reply.read(20))
+        for seconds in (1, 5, 30, 0):  # A new pod is let through only some moments after its start.
+            try:
+                with urlopen(sys.argv[2], timeout=30) as reply:
+                    ago = time.time() - int(reply.read(20))
+                break
+            except OSError as error:
+                if not seconds:
+                    sys.exit(f'The site does not answer: {error}')
+                time.sleep(seconds)
         print(f'All went well {ago / 3600:.1f} hours ago')
         return ago > DAY
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # The first process of a container dies of no signal by itself.
