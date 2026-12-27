@@ -6,6 +6,7 @@ from contextlib import redirect_stdout
 from datetime import date, datetime, timedelta, timezone
 import io
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -19,10 +20,11 @@ from uuid import uuid4
 
 import dm_stats
 import dm_summary
+from dm_core import T
 from dm_live import GPS_EMPTY, OBD_EMPTY, SensorHub
 from dm_recording import COLUMNS, GPS_ROW_VALUES, SessionLog
 from dm_sessions import _FILE, unsent
-from dm_stats import CACHE, Run, Stats, Totals, bounds, day_of, title
+from dm_stats import CACHE, UNITS, Run, Stats, Totals, bounds, day_of, title
 from dm_summary import Figures, compute, figures
 from test_navigation import RUNS, Buttons
 
@@ -71,26 +73,24 @@ class PeriodTests(unittest.TestCase):
                 self.assertEqual((start, end), (on(first), on(last) + 1))
                 self.assertEqual(title(unit, start, end), words)
 
-    def test_average_is_all_the_distance_over_all_the_moving_time(self):
+    def test_runs_and_the_days_with_a_drive_are_counted(self):
         totals = Totals()
-        totals.add(Run(1, 3_600_000, 100_000, 3_600_000, 131.2))  # 100 km/h for an hour,
-        totals.add(Run(1, 600_000, 1_000, 360_000, 24.0))  # then 10 km/h for six minutes.
-        self.assertAlmostEqual(totals.average_kmh, 101 / 1.1)
-        self.assertEqual((totals.runs, totals.distance_m, totals.moving_ms, totals.duration_ms, totals.max_speed_kmh),
-                         (2, 101_000, 3_960_000, 4_200_000, 131.2))
+        totals.add(Run(1, 3_600_000, 100_000, 3_600_000, 131.2))
+        totals.add(Run(1, 600_000, 1_000, 360_000, 24.0))
+        totals.add(Run(3, pending=True))
+        self.assertEqual((totals.runs, len(totals.days), totals.distance_m, totals.moving_ms, totals.duration_ms),
+                         (3, 2, 101_000, 3_960_000, 4_200_000))
 
     def test_a_missing_value_is_left_out_of_its_own_figure_and_counted_and_never_a_zero(self):
         totals = Totals()
-        self.assertEqual((totals.distance_m, totals.moving_ms, totals.average_kmh, totals.max_speed_kmh),
-                         (None, None, None, None))
+        self.assertEqual((totals.distance_m, totals.moving_ms), (None, None))
         totals.add(Run(1, 60_000))  # No speed recorded.
         totals.add(Run(1))  # Not readable.
-        self.assertEqual((totals.distance_m, totals.average_kmh, totals.max_speed_kmh), (None, None, None))
-        totals.add(Run(1, 60_000, 500, 60_000))  # Too short for a top speed.
+        self.assertEqual((totals.distance_m, totals.moving_ms), (None, None))
+        totals.add(Run(1, 60_000, 500, 60_000))
         totals.add(Run(1, 60_000, 0, 0, 0.0))  # Parked: a real zero.
-        self.assertEqual((totals.runs, totals.distance_m, totals.duration_ms, totals.max_speed_kmh),
-                         (4, 500, 180_000, 0.0))
-        self.assertEqual((totals.no_distance, totals.no_max, totals.no_duration), (2, 3, 1))
+        self.assertEqual((totals.runs, totals.distance_m, totals.duration_ms), (4, 500, 180_000))
+        self.assertEqual((totals.no_distance, totals.no_duration), (2, 1))
 
 
 class Cards(unittest.TestCase):
@@ -160,8 +160,7 @@ class CollectorTests(Cards):
         totals, details = self.totals(stats, 'day', '2026-12-24 12:00'), compute(self.logs, path, Event())
         self.assertEqual((totals.distance_m, totals.moving_ms), (details['distance_m'], details['moving_ms']))
         self.assertEqual(totals.duration_ms, details['duration_ms'] + 2000)
-        self.assertEqual((totals.runs, totals.no_distance, totals.no_max, totals.no_duration), (2, 1, 1, 0))
-        self.assertEqual(totals.max_speed_kmh, 81.1)  # The 88.4 of one reading is no top speed.
+        self.assertEqual((totals.runs, totals.no_distance, totals.no_duration), (2, 1, 0))
 
     def test_a_six_hour_drive_in_several_recordings_adds_up(self):
         for hour in range(6):
@@ -170,7 +169,6 @@ class CollectorTests(Cards):
         stats.collector.step()
         totals = self.totals(stats, 'day', '2026-12-24 20:00')
         self.assertEqual((totals.runs, totals.distance_m, totals.moving_ms), (6, 6 * 1200, 6 * 60_000))
-        self.assertAlmostEqual(totals.average_kmh, 72)
 
     def test_the_gps_clock_dates_a_run_the_handheld_dated_wrongly(self):
         self.record('2026-12-20 23:00', 36, 36, 36, gps_clock='2026-12-24 07:00')
@@ -509,7 +507,6 @@ class LiveTests(Cards):
         self.assertEqual({one.path: one.figures for one in self.live._live}, files)
         self.assertEqual(view.totals.distance_m, sum(found.distance_m for found in files.values()))
         self.assertEqual(view.totals.moving_ms, sum(found.moving_ms for found in files.values()))
-        self.assertEqual(view.totals.max_speed_kmh, max(found.max_speed_kmh for found in files.values()))
         # Seen on the card before they were taken over: never counted twice.
         self.live.collector.allowed = False
         self.live.collector.step()
@@ -679,7 +676,7 @@ class ScreenTests(Buttons):
         self.go('history')
         self.press('R2')
         drawn = self.drawn()
-        for text in ('2026年12月24日（木）', '41.5', '41:30', '60.0', '97.4', '走行数  1 件', '経過時間  1:00:00'):
+        for text in ('2026年12月24日（木）', '41.5', '41:30', '走行数  /  件', '走った日  /  日', '経過時間  1:00:00'):
             self.assertIn(text, drawn)
         self.assertTrue(any('この本体' in text for text in drawn))
         self.assertFalse(any('除く' in text or '集計中' in text for text in drawn))
@@ -692,7 +689,7 @@ class ScreenTests(Buttons):
         drawn = self.drawn()
         self.assertIn('2026年12月23日（水）', drawn)
         self.assertEqual(drawn.count('値のない 1 件を除く'), 1)
-        self.assertEqual(drawn.count('--'), 4)
+        self.assertEqual(drawn.count('--'), 2)
         self.assertNotIn('0', drawn)
         self.press('LEFT')
         self.assertIn('走行なし', self.drawn())
@@ -700,7 +697,7 @@ class ScreenTests(Buttons):
         self.assertIn('2026年12月21日〜27日', self.drawn())
         self.press('R2', 'LEFT', 'LEFT')
         self.assertIn('2026年11月', self.drawn())  # with nothing before 14 November.
-        self.assertIn('118.0', self.drawn())
+        self.assertIn('100.0', self.drawn())
         self.press('L2')
         self.assertIn('2026年10月26日〜11月1日', self.drawn())
         self.press('L2')
@@ -773,8 +770,6 @@ class ScreenTests(Buttons):
             '空きが不足': lambda: (setattr(log, 'error', True), setattr(log, 'trouble', 'full')),
             '遅れています': lambda: (setattr(log, 'error', True), setattr(log, 'trouble', 'stalled')),
             'なし・記録停止': lambda: setattr(log, 'folder', None),
-            '記録していません': lambda: setattr(log, 'enabled', False),
-            'OBD 再接続中': lambda: (ui.hub.link.update(obd='reconnecting'), ui.linked.add('obd')),
             'あと 3 日': lambda: None,
         }
         for words, trouble in troubles.items():
@@ -785,6 +780,24 @@ class ScreenTests(Buttons):
                 self.press('R2')
                 self.assertIn(words, shown() or '')
                 self.press('L2')
+
+    def test_parked_neither_no_recording_nor_a_receiver_that_is_off_hides_the_keys(self):
+        ui = self.ui
+        ui.hub.link.update(obd='reconnecting')
+        ui.linked.add('obd')
+        self.go('history')
+        for _ in UNITS:
+            self.press('R2')
+            drawn = self.drawn()
+            for text in ('期間', '戻る', '設定'):
+                self.assertIn(text, drawn)
+            self.assertFalse(any('記録していません' in text or '再接続中' in text for text in drawn))
+        ui.unrecorded_ok, ui._moving_at = True, -math.inf  # Off again, for long enough.
+        ui.tm.fix, ui.tm.speed_gnss = '3D', 40.0
+        self.assertTrue(any('記録していません' in text for text in self.drawn()))
+        self.assertEqual(ui.display._band(ui, None).color, T.crit)
+        ui.hub.log.enabled = True
+        self.assertIn('OBD 再接続中', self.drawn())
 
     def test_the_list_says_how_to_record_with_auto_send_on_too(self):
         for choice in ('off', 'position'):
@@ -844,7 +857,6 @@ class ScreenTests(Buttons):
         self.publish()
         drawn = self.drawn()
         self.assertTrue(any('集計中 2 / 3・値のない 1 件を除く' in text for text in drawn))
-        self.assertIn('値のない 2 件を除く', drawn)  # A run too short for a top speed.
         self.ui.stats.collector.found = None
         self.ui.stats._view = None
         self.assertIn('集計中', self.drawn())
@@ -866,7 +878,7 @@ class ScreenTests(Buttons):
         self.go('history')
         self.press('R2')
         drawn = self.drawn()
-        for text in ('25.8', '37.3', '60.5', '距離  /  mi', '最高速度  /  mph'):
+        for text in ('25.8', '距離  /  mi'):
             self.assertIn(text, drawn)
 
     def test_the_run_under_way_is_in_today_and_says_so(self):
@@ -882,7 +894,7 @@ class ScreenTests(Buttons):
         ui.stats._view = None
         drawn = self.drawn()
         self.assertIn('41.7', drawn)  # 41.5 km and 199 m.
-        self.assertIn('走行数  2 件', drawn)
+        self.assertEqual(drawn[drawn.index('走行数  /  件') + 1], '2')
         self.assertTrue(any('記録中の走行を含む' in text for text in drawn))
         self.press('LEFT')
         self.assertFalse(any('記録中の走行を含む' in text for text in self.drawn()))
@@ -905,15 +917,21 @@ class ScreenTests(Buttons):
         ui.update()
         self.assertTrue(ui.stats.collector.allowed)
 
-    def test_the_fastest_speed_is_a_plain_number_like_the_others(self):
+    def test_no_period_says_how_fast_and_none_of_its_numbers_is_a_feat(self):
+        self.found += [(Path('d.csv'), Run(on('2026-12-02'), 60_000, 1_000, 60_000, 60.0)),
+                       (Path('e.csv'), Run(on('2026-12-02'), 60_000, 1_000, 60_000, 60.0))]
+        self.publish()
         self.go('history')
-        self.press('R2')
+        for _ in UNITS:
+            self.press('R2')
+            self.assertFalse(any('速度' in text or 'km/h' in text for text in self.drawn()))
+        self.press('L2')  # The month: a.csv, b.csv, d.csv and e.csv, on three days.
         with patch.object(type(self.ui.display.face), 'number', autospec=True,
                           side_effect=type(self.ui.display.face).number) as number:
             self.ui.render()
-        colors = {str(call.args[1]): call.args[5] for call in number.call_args_list}
-        self.assertEqual(colors['97.4'], colors['60.0'])
-        self.assertEqual(colors['97.4'], colors['41.5'])
+        numbers = [(str(call.args[1]), call.args[5]) for call in number.call_args_list]
+        self.assertEqual([value for value, _ in numbers], ['43.5', '43:30', '4', '3'])
+        self.assertEqual(len({color for _, color in numbers}), 1)
 
 
 if __name__ == '__main__':

@@ -637,6 +637,8 @@ class Display:
         if log.error or card == 'stalled':  # The rest are _band_recording's.
             return Band(T.warn, Icon.CRIT, _TROUBLE.get(card, _CARD_ERROR))
         if not log.enabled:
+            if ui.panel.key == 'stats' and not ui.unrecorded:
+                return None  # Parked, he goes through his drives: the keys, as in the list.
             # Stopped: the band hides the key bar and its L2+R2 hint, so it says how to start.
             return Band(T.crit if ui.unrecorded else T.warn, Icon.CRIT, '記録していません    L2+R2 を 1 秒押すと記録開始')
         if ui.recording_problem == 'position':
@@ -659,8 +661,8 @@ class Display:
 
     def _band_connection(self, ui, warning):
         # A receiver lost after it was up in this run, or any while moving: one never up (switched off,
-        # at home) is no news parked. Never over the history keys that send a run.
-        if ui.panel.key == 'history':
+        # at home) is no news parked. Never over the history keys that send a run, nor parked over those of the statistics.
+        if ui.panel.key == 'history' or ui.panel.key == 'stats' and not ui.measuring:
             return None
         lost = [name for name, kind in (('GPS', 'racebox'), ('OBD', 'obd'))
                 if ui.hub.link[kind] == 'reconnecting' and (kind in ui.linked or ui.measuring)]
@@ -1401,18 +1403,14 @@ class Display:
             distance, unit = fmt_distance(t.distance_m, self.su, 1)
             for i, (label, unit, value) in enumerate((
                     ('距離', unit, distance), ('移動時間', '', _elapsed(t.moving_ms)),
-                    ('平均速度', self.su, fmt(conv_speed(t.average_kmh, self.su), '.1f')),
-                    ('最高速度', self.su, fmt(conv_speed(t.max_speed_kmh, self.su), '.1f')))):
+                    ('走行数', '件', t.runs), ('走った日', '日', len(t.days)))):
                 x, y = 165 + i % 2 * 310, 140 + i // 2 * 109
                 self.text(x, y, f'{label}  /  {unit}' if unit else label, 'jp', T.muted, 'center')
                 self.face.number(value, x, y + 48, 62, T.text, 290)
-            if t.no_max != t.no_distance:  # Too short for a top speed.
-                self.text(475, 337, f'値のない {t.no_max} 件を除く', 'note', T.muted, 'center')
             self.line(320, 132, 320, 344)
             self.line(20, 349, 620, 349)
-            self.text(30, 368, f'走行数  {t.runs} 件', 'jp')
             left_out = f'（{t.no_duration} 件を除く）' if t.no_duration else ''
-            self.text(610, 368, f'経過時間  {_elapsed(t.duration_ms)}{left_out}', 'jp', T.text, 'right')
+            self.text(20, 368, f'経過時間  {_elapsed(t.duration_ms)}{left_out}', 'jp')
             notes = [f'集計中 {t.runs - t.pending} / {t.runs}'] if t.pending else []
             if t.no_distance:
                 notes.append(f'値のない {t.no_distance} 件を除く')

@@ -96,14 +96,18 @@ class Run(NamedTuple):
 
 
 class Totals:
+    """No speed: these are drives on public roads, and a drive to a circuit and round it is one recording."""
+
     def __init__(self):
         self.runs = self.pending = 0
-        self.duration_ms = self.distance_m = self.moving_ms = self.max_speed_kmh = None
+        self.days = frozenset()  # On which they started.
+        self.duration_ms = self.distance_m = self.moving_ms = None
         # Runs without the value, left out of that figure alone. (Distance and moving time go together.)
-        self.no_duration = self.no_distance = self.no_max = 0
+        self.no_duration = self.no_distance = 0
 
     def add(self, run):
         self.runs += 1
+        self.days |= {run.day}
         if run.pending:
             self.pending += 1
             return
@@ -116,15 +120,6 @@ class Totals:
         else:
             self.distance_m = (self.distance_m or 0) + run.distance_m
             self.moving_ms = (self.moving_ms or 0) + run.moving_ms
-        if run.max_speed_kmh is None:
-            self.no_max += 1
-        elif self.max_speed_kmh is None or run.max_speed_kmh > self.max_speed_kmh:
-            self.max_speed_kmh = run.max_speed_kmh
-
-    @property
-    def average_kmh(self):
-        """All the distance over all the moving time: never a mean of the runs' averages."""
-        return self.distance_m / self.moving_ms * 3600 if self.moving_ms else None
 
 
 class _Live:
