@@ -133,12 +133,13 @@ for (const { path } of pages) {
 // The sitemap: exactly the pages, each naming both languages, as the pages themselves do.
 const urls = [...read('sitemap.xml').matchAll(/<url><loc>([^<]+)<\/loc>(.*?)<lastmod>([\d-]+)<\/lastmod><\/url>/g)];
 must(same(urls.map(([, loc]) => loc), listed.map((path) => site + path)), 'sitemap.xml: other pages');
+const today = new Date().toLocaleDateString('sv', { timeZone: 'Asia/Tokyo' }); // The days in CHANGES are Japan's.
 for (const [, loc, links, date] of urls) {
   const alternates = [...links.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(([, lang, href]) => `${lang} ${href}`);
   const page = built.get(new URL(loc).pathname)!;
   must(same(alternates, page.querySelectorAll('link[hreflang]').map((link) => `${link.getAttribute('hreflang')} ${link.getAttribute('href')}`)) && alternates.length === 3
     && alternates.some((one) => one.endsWith(` ${loc}`)), `sitemap.xml: languages of ${loc}`);
-  must(new Date(date) <= new Date() && page.querySelector('.updated time')?.getAttribute('datetime') === date, `sitemap.xml: date of ${loc}`);
+  must(date <= today && page.querySelector('.updated time')?.getAttribute('datetime') === date, `sitemap.xml: date of ${loc}`);
 }
 must(read('robots.txt').includes(`Sitemap: ${site}/sitemap.xml`), 'robots.txt: no sitemap');
 for (const [, link] of read('llms.txt').matchAll(/\]\(([^)]+)\)/g)) must(files.has(new URL(link).pathname.slice(1)), `llms.txt: ${link}`);
