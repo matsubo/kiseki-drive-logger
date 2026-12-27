@@ -331,6 +331,17 @@ def drive_id(path):
     return text if re.fullmatch('[0-9a-f]{32}', text) else None
 
 
+def ended_in(path):
+    """The driving mode a run ended in ('circuit'), by its `.mode.csv`, or ''."""
+    try:
+        with open(path.with_suffix('.mode.csv'), 'rb',
+                  opener=lambda name, flags: os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK)) as source:
+            rows = source.read(1 << 16).decode('ascii', 'replace').splitlines()[1:]
+    except OSError:
+        return ''
+    return rows[-1].split(',')[1] if rows and ',' in rows[-1] else ''
+
+
 def has_more(path):
     """Whether readings of the car beyond the gauges' are beside the run, by the first rows (it answers within seconds)."""
     for suffix in BESIDE:

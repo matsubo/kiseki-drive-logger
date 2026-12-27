@@ -21,7 +21,7 @@ from uuid import uuid4
 from dm_sessions import SessionBrowser, exclude_auto, mark_sent, unsent
 from dm_web import WebPanel
 from dm_web_api import Device, Exists, Target, WebError
-from dm_web_auto import (FORMATS, FIRST_RETRY, GRACE, MAPLESS, MAPLESS_NOTE, MAX_RETRY, PERIOD, RUN_ATTEMPTS, TERMS_RETRY,
+from dm_web_auto import (CIRCUIT_GRACE, FORMATS, FIRST_RETRY, GRACE, MAPLESS, MAPLESS_NOTE, MAX_RETRY, PERIOD, RUN_ATTEMPTS, TERMS_RETRY,
                          UNRECOVERED, AutoSender)
 from dm_web_display import draw
 from dm_web_credential import Credential
@@ -947,6 +947,72 @@ class AutoTests(unittest.TestCase):
         self.now += GRACE - 100
         self.auto.step()
         self.assertTrue(ahead.with_suffix('.web.jsonl').exists())
+
+    def ended(self, stamp, *modes):
+        """A run that ended now, after these driving modes."""
+        path = self.recording(stamp)
+        if modes:
+            path.with_suffix('.mode.csv').write_text('received_utc,mode,course\n' + ''.join(
+                f'2000-01-01T00:00:0{i}.000000Z,{mode},\n' for i, mode in enumerate(modes)))
+        os.utime(path.with_suffix('.closed'), (self.wall, self.wall))
+        return path
+
+    def later(self, seconds):
+        self.wall += seconds
+        self.now += seconds
+        return self.auto.step()
+
+    def test_a_circuit_run_goes_after_a_minute_and_the_others_after_ten(self):
+        self.auto.grace, self.wall = GRACE, 1_798_000_000.0
+        self.auto.wall = lambda: self.wall
+        circuit, street, home, old = (self.ended('20000101-000000', 'street', 'circuit'), self.ended('20000102-000000', 'street'),
+                                      self.ended('20000103-000000', 'circuit', 'street'), self.ended('20000104-000000'))
+        self.enable()
+        self.assertEqual(self.auto.step(), PERIOD)
+        self.assertEqual(self.auto.status[0], '自動送信 待機中  /  終了後 1〜10 分待ち 4 件')
+        self.later(CIRCUIT_GRACE - 1)
+        self.assertFalse(self.device.sent)
+        self.later(1)
+        self.assertEqual([body['session_id'] for body, _, _ in self.device.sent], [circuit.with_suffix('.closed').read_text()])
+        self.assertEqual(self.auto.status[0], '自動送信 待機中  /  終了後 10 分待ち 3 件')
+        self.later(GRACE - CIRCUIT_GRACE)
+        for path in (street, home, old):
+            self.assertTrue(path.with_suffix('.web.jsonl').exists())
+
+    def test_a_circuit_run_waits_for_the_car_to_stand_and_for_the_next_recording_to_end(self):
+        self.auto.grace, self.wall = GRACE, 1_798_000_000.0
+        self.auto.wall = lambda: self.wall
+        run = self.ended('20000101-000000', 'circuit')
+        self.enable()
+        self.assertEqual(self.auto.step(), CIRCUIT_GRACE)
+        self.assertEqual(self.auto.status[0], '自動送信 待機中  /  終了後 1 分待ち 1 件')
+        for busy in (dict(speed=30.0), dict(speed=0.0, recording=True), dict(speed=0.0, drive='a' * 32)):
+            self.auto.update(folder=self.logs, device=None, active=None, **busy)
+            self.auto._wake.clear()
+            self.later(CIRCUIT_GRACE)
+            self.assertFalse(self.device.sent, busy)
+            self.assertEqual(self.auto.status[0], '自動送信 待機中  /  終了後 10 分待ち 1 件')
+        self.auto.drive = None
+        self.auto.update(0.0, self.logs, None, None)
+        self.assertTrue(self.auto.interrupted)  # It stands now: looked at at once, not at the next pass.
+        self.auto.step()
+        self.assertTrue(run.with_suffix('.web.jsonl').exists())
+        self.auto.step()
+        self.auto._wake.clear()
+        self.auto.update(30.0, self.logs, None, None)
+        self.auto.update(0.0, self.logs, None, None)
+        self.assertFalse(self.auto.interrupted)  # Nothing waits for that any more.
+
+    def test_a_circuit_run_can_be_left_out_within_its_minute(self):
+        self.auto.grace, self.wall = GRACE, 1_798_000_000.0
+        self.auto.wall = lambda: self.wall
+        run = self.ended('20000101-000000', 'circuit')
+        self.enable()
+        self.auto.step()
+        self.later(CIRCUIT_GRACE - 5)
+        exclude_auto(self.logs, run, True)
+        self.later(GRACE)
+        self.assertFalse(self.device.sent)
 
     def test_the_link_expiring_within_a_week_is_known_ahead_on_or_off(self):
         from dm_web_auto import EXPIRY_WARN_DAYS

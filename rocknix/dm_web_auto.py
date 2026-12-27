@@ -21,7 +21,7 @@ import json
 
 import dm_lost
 from dm_recovery import QUIET, recover
-from dm_sessions import (BLOCKED, UploadState, auto_excluded, card_ready, drive_id, exclude_auto, mark_sent,
+from dm_sessions import (BLOCKED, UploadState, auto_excluded, card_ready, drive_id, ended_in, exclude_auto, mark_sent,
                          readable_again, unsent)
 from dm_storage import destination
 from dm_web_api import (FEATURES, LOST, V2_REFUSED, Device, Exists, Target, WebError, announced_courses, set_flow,
@@ -60,6 +60,8 @@ ASK_COURSES, PARKED_KMH = 3600, 1
 # auto-send, so the owner can exclude it or send it manually with other options first. A mark dated
 # after now (the wall clock is behind): from when this run of the app first saw it.
 GRACE = 600
+# One that ended in サーキット waits this long, while the car stands and nothing is recorded: it is wanted before the next heat.
+CIRCUIT_GRACE = 60
 # The Web link expires 90 days after it was confirmed: known this many days ahead (link_days).
 EXPIRY_WARN_DAYS = 7
 FIRST_RETRY, MAX_RETRY = 30, 600
@@ -216,6 +218,8 @@ class AutoSender:
         self.changed = False  # The UI persists `choice` and `visibility` in settings.json.
         self.state, self.reason = 'idle', ''
         self.pending = self.sent = self.waiting = 0
+        self.minutes = ''  # That those `waiting` wait after their end: '10', '1' or '1〜10'.
+        self._awaits_stop = False  # One of them goes sooner if the car stands.
         self.skipped = set()
         self.unrecovered = False  # Recovery at start left recordings open (or could not run).
         self.receipts = SimpleQueue()
@@ -288,7 +292,7 @@ class AutoSender:
             return UNRECOVERED, True  # Before the waiting details: the line has room for one.
         parts = ['自動送信 待機中']
         if self.waiting:
-            parts.append(f'終了後 {self.grace // 60} 分待ち {self.waiting} 件')
+            parts.append(f'終了後 {self.minutes} 分待ち {self.waiting} 件')
         if self.skipped:
             parts.append(f'送れない走行 {len(self.skipped)} 件')
         if self.seldom:
@@ -306,9 +310,9 @@ class AutoSender:
         if recording and not self.recording:
             give_way()
         self.recording = recording
-        self.parked = not recording and drive is None and (speed is None or speed < PARKED_KMH)
-        if active != self.where[2] or drive != self.drive:
-            self._wake.set()  # A recording closed (or started): look for it now.
+        before, self.parked = self.parked, not recording and drive is None and (speed is None or speed < PARKED_KMH)
+        if active != self.where[2] or drive != self.drive or self.parked and not before and self._awaits_stop:
+            self._wake.set()  # A recording closed (or started), or the car stopped: look for it now.
         self.drive = drive
         self.where = folder, device, active
         self.held = held
@@ -502,8 +506,10 @@ class AutoSender:
         # A sync counts every run closed by now as past its grace period.
         self._seen = {path: now - self.grace if rush else self._seen.get(path, now) for path, _, _ in queue}
         later = [self._later.get(path, now) - now for path, _, _ in queue]
-        waits = [max(self._wait(path, now, wall), left) for (path, _, _), left in zip(queue, later)]
+        self._awaits_stop, graces = False, set()
+        waits = [max(self._wait(path, now, wall, graces), left) for (path, _, _), left in zip(queue, later)]
         queue = [run for run, wait in zip(queue, waits) if wait <= 0]
+        self.minutes = '〜'.join(str(grace // 60) for grace in sorted(graces))
         self.seldom = sum(left > 0 for left in later)
         self.waiting = sum(wait > 0 for wait in waits) - self.seldom
         if rush and not queue:
@@ -600,15 +606,21 @@ class AutoSender:
             pass
         return max(PERIOD, self.device.retry_at - monotonic())
 
-    def _wait(self, path, now, wall):
+    def _wait(self, path, now, wall, graces):
         """Seconds left of the run's grace period: from its .closed mark, at the latest from when this
-        app run first saw it (or a sync passed it)."""
-        left = self.grace - (now - self._seen[path])
+        app run first saw it (or a sync passed it). `graces`: the period of each that still waits."""
+        passed, grace = now - self._seen[path], self.grace
         try:
-            closed = wall - os.stat(path.with_suffix('.closed'), follow_symlinks=False).st_mtime
+            passed = max(passed, wall - os.stat(path.with_suffix('.closed'), follow_symlinks=False).st_mtime)
         except OSError:
-            return left
-        return min(left, self.grace - closed) if closed >= 0 else left
+            pass
+        if passed < grace and ended_in(path) == 'circuit':
+            self._awaits_stop = True  # Before the look at `parked`: the UI sets that first and then looks here.
+            if self.parked:
+                grace = min(grace, CIRCUIT_GRACE)
+        if passed < grace:
+            graces.add(grace)
+        return grace - passed
 
     def _expiry(self):
         """When the link ends; and once there is none, the owner's own courses go, too."""

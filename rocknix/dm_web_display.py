@@ -12,7 +12,7 @@ from dm_pids import VALUES
 from dm_web import LOCAL, MIGRATE, PAGE
 from dm_web_api import BUSY, CONFLICT, CROWDED, GHOST_REQUIRED, HOST, LEGACY_REQUIRED, LINK_URI, URI, VISIBILITY_CHANGED
 from dm_sessions import ADDITIONS, BLOCKED, held
-from dm_web_auto import CONTENT, FORMATS, GRACE, LABELS, MAPLESS, MAPLESS_NOTE
+from dm_web_auto import CIRCUIT_GRACE, CONTENT, FORMATS, GRACE, LABELS, MAPLESS, MAPLESS_NOTE
 from dm_web_files import FULL as FILES_FULL, KEEP_DAYS
 from dm_web_v2 import SCHEMA as FULL
 
@@ -285,7 +285,8 @@ def _auto_confirm(d, panel, center):
     if panel.files_said:
         lines.append(('記録ファイルもそのまま Web に保存します（見られるのは本人だけ）', T.warn))
     center(233, f'{LABELS[choice]}  /  {SEEN_BY[panel.visibility]}', 'jp', T.accent if panel.visibility == 'private' else T.warn)
-    lines.append((f'両カードの未送信 {panel.auto_count} 件と今後の走行を、終了 {GRACE // 60} 分後に送信', T.text))
+    lines.append((f'両カードの未送信 {panel.auto_count} 件と今後の走行を、終了 {GRACE // 60} 分後'
+                  f'（サーキット {CIRCUIT_GRACE // 60} 分後）に送信', T.text))
     if choice != 'summary' and panel.device.supports_v2:  # The hints go with glt.device-recording/2.
         lines.append((_hints_note(choice in ('position', 'full')), T.accent))
     by_hand = '受領済みの走行は手動の「詳細で送り直す」でだけ増やせます'
@@ -513,7 +514,7 @@ def draw(d, panel, tabs=None):
         on = panel.auto.on
         center(236, f'自動送信  {LABELS[panel.auto.choice]}' if on else '自動送信  オフ', 'note',
                T.text if on else T.muted)
-        center(276, f'自動送信は記録の終了から {GRACE // 60} 分待ってから送ります。', 'note')
+        center(276, f'自動送信は記録の終了から {GRACE // 60} 分（サーキットは {CIRCUIT_GRACE // 60} 分）待ってから送ります。', 'note')
         center(304, '別の形式で送るなら、その前に B で戻り A から手動で送信。', 'note')
         center(342, '受領後に増やすには手動の「詳細で送り直す」。', 'note', T.warn)
         center(380, '「自動送信しない」は手動の送信には影響しません。', 'note', T.muted)
