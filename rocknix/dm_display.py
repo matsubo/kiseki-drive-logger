@@ -1954,12 +1954,16 @@ class Display:
             ('A', '決定・実行 / 最大値'), ('X', 'クリア・解除（Y で確定）'),
             ('B', '戻る / 走行中はメニュー'), ('START', '終了（A で確定）'),
         ]):
-            x, y = 18+i%2*310, 152+i//2*37
+            x, y = 18+i%2*310, 152+i//2*32
             self.line(x, y+20, x+291, y+20)
             self.text(x, y, key, 'label' if key.isascii() else 'note', self.color)
             self.text(x+83, y, action, 'note')
-        self.text(20, 373, f'{VEHICLE.model}  /  {VEHICLE.transmission}    ·    OSM  /  {ui.cameras.count} CAMERAS', 'label')
-        self.text(20, 392, '© OpenStreetMap contributors  /  ODbL 1.0   ·   openstreetmap.org/copyright', 'micro', T.muted)
-        self.text(20, 408, 'Timing lines  /  by KISEKI from GSI Tiles, Geospatial Information Authority of Japan',
-                  'micro', T.muted)
-        self.text(20, 424, 'Barlow  /  SIL OFL       Material Design Icons  /  Pictogrammers', 'micro', T.muted)
+        self.text(20, 345, f'{VEHICLE.model}  /  {VEHICLE.transmission}    ·    {ui.cameras.count} CAMERAS', 'label')
+        self.text(20, 363, 'オービスの登録は全部ではありません。通知がなくても、ないとは限りません。', 'note')
+        for i, credit in enumerate((
+            '© OpenStreetMap contributors  /  ODbL 1.0   ·   openstreetmap.org/copyright',
+            'More cameras  /  by KISEKI from open data of Japan (NPA, MLIT)  /  CC BY 4.0',
+            'Timing lines  /  by KISEKI from GSI Tiles, Geospatial Information Authority of Japan',
+            'Barlow  /  SIL OFL       Material Design Icons  /  Pictogrammers',
+        )):
+            self.text(20, 382 + i*14, credit, 'micro', T.muted)

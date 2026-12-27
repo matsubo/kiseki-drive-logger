@@ -347,7 +347,7 @@ class DriveModeUI:
         self.web.ghost = self.ghost
         self.web_session = None
         self.suspended = False
-        self.cameras = CameraAlerts(HERE / 'cameras.json')
+        self.cameras = CameraAlerts(HERE / 'cameras.json', HERE / 'cameras-own.json')
         self.camera = None
         self.beeps = CameraBeeps()
         self.speaker = Speaker()

@@ -1,5 +1,5 @@
 # Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
-"""Offline speed-camera proximity alerts, using the bundled OpenStreetMap extract."""
+"""Offline speed-camera proximity alerts: the bundled OpenStreetMap extract, and our own list beside it."""
 
 import json
 import math
@@ -12,6 +12,7 @@ _METRES_PER_DEGREE = 111195
 _OUTER_M = 2000
 _REARM_M = _OUTER_M + 100  # don't start again on GNSS jitter across the outer radius
 _SITE_M = 15  # adjacent devices can swap nearest on a single GNSS fix
+_SAME_M = 150  # A camera this near one of an earlier list, on the same carriageway, is that one.
 # A warning starts at 10 km/h within 30° of the heading and 2000 m; once shown it holds down to
 # 5 km/h, out to 40° and 2100 m, so crawling or GNSS jitter near a limit does not toggle it.
 _START_KMH, _HOLD_KMH = 10, 5
@@ -218,14 +219,26 @@ class CameraBeeps:
         return None
 
 
+def _same(a, b) -> bool:
+    """Two rows within 150 m for the same carriageway; without a heading on either side it may be."""
+    north = (a[0] - b[0]) * _METRES_PER_DEGREE
+    if abs(north) > _SAME_M:
+        return False
+    east = (a[1] - b[1]) * _METRES_PER_DEGREE * math.cos(math.radians(a[0]))
+    return math.hypot(north, east) <= _SAME_M and (
+        not a[2] or not b[2] or any(_angle(x, y) <= 45 for x in a[2] for y in b[2]))
+
+
 class CameraAlerts:
-    def __init__(self, path: Path) -> None:
-        with path.open(encoding="utf-8") as f:
-            cameras = json.load(f)["cameras"]
-        self._rows = sorted(
-            ((c["lat"], c["lon"], _directions(c.get("direction")), c.get("maxspeed")) for c in cameras),
-            key=itemgetter(0),
-        )
+    def __init__(self, *paths: Path) -> None:
+        """paths: lists of cameras, joined here only. What an earlier list has is left out of a later one."""
+        rows = []
+        for path in paths:
+            with path.open(encoding="utf-8") as f:
+                cameras = json.load(f)["cameras"]
+            new = [(c["lat"], c["lon"], _directions(c.get("direction")), c.get("maxspeed")) for c in cameras]
+            rows += [row for row in new if not any(_same(row, other) for other in rows)]
+        self._rows = sorted(rows, key=itemgetter(0))
         self.count = len(self._rows)
         self._warned: set[int] = set()
         self._shown: int | None = None

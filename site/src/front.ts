@@ -43,7 +43,7 @@ const ja = {
     title: '見ていない時は、<span>向こうから知らせる。</span>',
     heat: '水温が決めた温度を超えると、赤い帯が出ます。',
     camera: 'オービスは 2 km 手前から、音と画面の点滅で距離を知らせます。音も点滅も、設定で切れます。',
-    list: '登録は全国 197 か所で、すべてではありません。',
+    list: '登録は全国 231 か所（2026 年 12 月）で、すべてではありません。通知がなくても、オービスがないとは限りません。',
   },
   circuit: {
     title: '線を通れば、<span>計り始める。</span>',
@@ -131,7 +131,7 @@ const en: typeof ja = {
     title: 'When you are not looking, <span>it tells you.</span>',
     heat: 'A red band appears when the coolant passes the temperature you set.',
     camera: 'From 2 km before a speed camera, a sound and a flashing screen tell how far it is. You can turn off either.',
-    list: 'The list has 197 places in Japan, not all of them.',
+    list: 'The list has 231 places in Japan (December 2026), not all of them. No warning does not mean no camera.',
   },
   circuit: {
     title: 'Cross the line, <span>and it times you.</span>',

@@ -230,6 +230,51 @@ class CameraTests(unittest.TestCase):
                 self.assertTrue(update(35, 139.003, 270, 40)[2])
                 self.assertEqual(update(35, 138.997, 90, 40) is not None, tag == "E;W")
 
+    def lists(self, *lists):
+        """The alerts of several lists of cameras, the first one going before the others."""
+        with TemporaryDirectory() as tmp:
+            paths = [Path(tmp) / f"{i}.json" for i in range(len(lists))]
+            for path, cameras in zip(paths, lists):
+                path.write_text(json.dumps({"cameras": cameras}))
+            return CameraAlerts(*paths)
+
+    def test_a_camera_in_both_lists_on_the_same_carriageway_warns_once(self):
+        north = lambda metres: {"lat": 35 + metres / 111195, "lon": 139}
+        for first, second, count in (
+            ({"direction": 0, "maxspeed": 80}, {"direction": 10} | north(140), 1),
+            ({"maxspeed": 80}, {"direction": 0} | north(-140), 1),  # A heading nobody confirmed: the same site.
+            ({"direction": 0, "maxspeed": 80}, {"direction": 0} | north(160), 2),
+            ({"direction": 180, "maxspeed": 80}, {"direction": 0} | north(10), 2),  # The opposite carriageway.
+        ):
+            with self.subTest(first=first, second=second):
+                alerts = self.lists([north(0) | first], [second])
+                self.assertEqual(alerts.count, count)
+                starts = sum(bool((shown := alerts.update(NORTH(metres), 139, 0, 90)) and shown[2])
+                             for metres in range(1900, -300, -25))
+                self.assertEqual(starts, 1 if count == 1 or first["direction"] else 2)
+
+    def test_our_own_list_warns_on_its_carriageway_only(self):
+        # Shin-Tomei, down, 140.5: not in OpenStreetMap. 1 km before it, heading 223°, and the other way.
+        here = Path(__file__).resolve().parents[1]
+        osm = CameraAlerts(here / "cameras.json")
+        both = CameraAlerts(here / "cameras.json", here / "cameras-own.json")
+        lat, lon = 34.90121 + .731 / 111.195, 138.24494 + .682 / (111.195 * math.cos(math.radians(34.9)))
+        self.assertIsNone(osm.update(lat, lon, 223, 100))
+        metres, limit, start, _ = both.update(lat, lon, 223, 100)
+        self.assertAlmostEqual(metres, 1000, delta=5)
+        self.assertEqual((limit, start), (120, True))
+        self.assertGreater(both.count, osm.count)
+
+    def test_every_site_of_our_own_list_has_its_proof(self):
+        own = json.loads((Path(__file__).resolve().parents[1] / "cameras-own.json").read_text(encoding="utf-8"))
+        official = {"kyoto-police"}
+        for site in own["cameras"]:
+            with self.subTest(site=site["id"]):
+                by = {own["_sources"][name]["by"] for name in site["sources"]}
+                self.assertTrue(len(by) >= 2 or official & set(site["sources"]))
+                self.assertLessEqual(site["error_m"], 150)
+                self.assertIn("direction", site)
+
     def test_nearest_eligible_camera_and_next_after_passing(self):
         alerts = self.alerts(
             {"lat": 35, "lon": 139.005, "maxspeed": 80},
