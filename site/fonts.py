@@ -35,6 +35,12 @@ def bold():
     return fetched(MPLUS + 'fonts/MPLUS1/ttf/MPLUS1-ExtraBold.ttf', '7480764848b76468020785d4c1d58838bfde1c21d8bfa3438ba479032fa0bd89')
 
 
+def japanese():
+    """The Japanese face of ROCKNIX, which the repository does not hold: for shots.py and the tests that measure text by it."""
+    return fetched('https://github.com/notofonts/noto-cjk/raw/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf',
+                   '2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b')
+
+
 def ranges(points):
     runs = []
     for point in sorted(points):

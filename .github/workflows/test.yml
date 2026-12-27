@@ -48,6 +48,27 @@ jobs:
           python -B "$GITHUB_WORKSPACE/deploy/rocknix/publish.py" check 1.zip
           echo "app=$(sha256sum 1.zip | cut -d' ' -f1)" | tee -a "$GITHUB_OUTPUT"
 
+  # Whether the Japanese text of the screens fits, measured by the handheld's own face.
+  text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/python
+      - run: |
+          pygame=$(grep -om1 'pygame_ce-[0-9.]*[0-9]' deploy/rocknix/runtime.py)
+          pip install --quiet --no-compile --disable-pip-version-check --only-binary=:all: "pygame-ce==${pygame#*-}"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/kiseki-shots
+          key: face-${{ hashFiles('site/fonts.py') }}
+      - name: The face, fetched if the cache has none, and its SHA-256 either way
+        run: python -B -c 'import fonts; print(fonts.japanese())'
+        working-directory: site
+      - run: python -B tests/quick.py --text
+
   first-start:
     runs-on: ubuntu-24.04-arm # As the handheld.
     timeout-minutes: 15

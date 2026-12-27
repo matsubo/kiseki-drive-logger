@@ -1,8 +1,9 @@
 # Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
-"""The tests that are quick, each module in a process of its own and several at a time. This is what CI runs.
+"""The tests that are quick, each module in a process of its own and several at a time. This is what CI runs, and --text.
 
     python tests/quick.py          the quick ones
     python tests/quick.py --slow   only the others: long layouts, whole drives, replays. By hand, where a change touches them
+    python tests/quick.py --text   of those only what measures Japanese text by the handheld's face
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -20,6 +21,7 @@ SUITES = (('deploy/rocknix', '.', '../../src:../../rocknix'), ('rocknix', 'tests
 # Half a minute and more each, in need of the handheld's Japanese face (fonts-noto-cjk), or of a machine that is not busy.
 SLOW = {f'rocknix/test_{name}.py' for name in ('extras', 'open', 'display', 'pause', 'web_panel', 'stats', 'splash')} | {
     f'./test_{name}.py' for name in ('coach', 'goals', 'lap_session', 'backup', 'library', 'workbench', 'dashboard', 'live', 'station')}
+TEXT = {f'rocknix/test_{name}.py' for name in ('display', 'open', 'web_panel')}
 ENV = {**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy', 'PYGAME_HIDE_SUPPORT_PROMPT': '1'}
 
 
@@ -55,15 +57,17 @@ def run(job):
 
 def main():
     with tempfile.TemporaryDirectory() as folder:
-        return tested('--slow' in sys.argv, faced(folder))
+        return tested(TEXT if '--text' in sys.argv else SLOW if '--slow' in sys.argv else None, faced(folder))
 
 
-def tested(slow, face):
-    if slow and not face:
+def tested(only, face):
+    """`only`: these modules, or None for all that are not SLOW."""
+    if only and not face:
         print('No Noto Sans CJK here. These tests measure Japanese text by it: install it, or run site/shots.py once, which fetches it')
         return True
     jobs = [(folder, tests, path, module.name) for folder, tests, path in SUITES
-            for module in sorted((ROOT / folder / tests).glob('test_*.py')) if (f'{folder}/{module.name}' in SLOW) == slow]
+            for module in sorted((ROOT / folder / tests).glob('test_*.py'))
+            if (f'{folder}/{module.name}' in only if only else f'{folder}/{module.name}' not in SLOW)]
     with ThreadPoolExecutor(min(8, os.cpu_count())) as pool:
         failed = [done for done in pool.map(run, jobs) if done.returncode]
     for done in failed:

@@ -35,9 +35,7 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else SITE / 'src/assets/screens'
 
-# The Japanese face of ROCKNIX, which the repository does not hold.
-JAPANESE = fonts.fetched('https://github.com/notofonts/noto-cjk/raw/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf',
-                         '2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b')
+JAPANESE = fonts.japanese()
 os.environ |= {'TZ': 'Asia/Tokyo', 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy'}
 time.tzset()
 sys.path[:0] = [str(ROOT / 'rocknix'), str(ROOT / 'src'), str(ROOT / 'tests')]
