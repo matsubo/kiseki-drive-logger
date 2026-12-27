@@ -12,7 +12,7 @@ body:
     attributes:
       label: アプリの版 / Version of the app
       description: 設定 → 情報 にあります。 / It is under 設定 → 情報 (Settings, Info).
-      placeholder: 0.9.4
+      placeholder: 0.9.5
     validations:
       required: true
   - type: input

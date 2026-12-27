@@ -219,6 +219,18 @@ class CameraBeeps:
         return None
 
 
+def _read(path: Path) -> list[tuple]:
+    with path.open(encoding="utf-8") as f:
+        cameras = json.load(f)["cameras"]
+    rows = []
+    for c in cameras:
+        lat, lon, limit = c["lat"], c["lon"], c.get("maxspeed")
+        if not (math.isfinite(lat) and math.isfinite(lon) and (limit is None or isinstance(limit, int))):
+            raise ValueError("not a camera")
+        rows.append((lat, lon, _directions(c.get("direction")), limit))
+    return rows
+
+
 def _same(a, b) -> bool:
     """Two rows within 150 m for the same carriageway; without a heading on either side it may be."""
     north = (a[0] - b[0]) * _METRES_PER_DEGREE
@@ -231,12 +243,18 @@ def _same(a, b) -> bool:
 
 class CameraAlerts:
     def __init__(self, *paths: Path) -> None:
-        """paths: lists of cameras, joined here only. What an earlier list has is left out of a later one."""
+        """paths: lists of cameras, joined here only. What an earlier list has is left out of a later one.
+
+        A list that is gone or broken is left out as a whole, and told in `unread` (its name, the error).
+        """
         rows = []
+        self.unread: list[tuple[str, Exception]] = []
         for path in paths:
-            with path.open(encoding="utf-8") as f:
-                cameras = json.load(f)["cameras"]
-            new = [(c["lat"], c["lon"], _directions(c.get("direction")), c.get("maxspeed")) for c in cameras]
+            try:
+                new = _read(path)
+            except (OSError, ValueError, LookupError, TypeError, AttributeError) as error:
+                self.unread.append((path.name, error))
+                continue
             rows += [row for row in new if not any(_same(row, other) for other in rows)]
         self._rows = sorted(rows, key=itemgetter(0))
         self.count = len(self._rows)

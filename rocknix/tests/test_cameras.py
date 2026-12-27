@@ -265,6 +265,51 @@ class CameraTests(unittest.TestCase):
         self.assertEqual((limit, start), (120, True))
         self.assertGreater(both.count, osm.count)
 
+    def test_a_list_that_is_gone_or_broken_leaves_the_other_one(self):
+        good = json.dumps({"cameras": [{"lat": 35, "lon": 139}]})
+        with TemporaryDirectory() as tmp:
+            first, second = Path(tmp) / "first.json", Path(tmp) / "second.json"
+            for broken in (None, b"", b"\xff\xfe", b'{"cameras": [{"lat": 35,', b"[]", b'{"cameras": null}',
+                           b'{"cameras": [{"lat": 36}]}', b'{"cameras": [{"lat": 36, "lon": "x"}]}',
+                           b'{"cameras": [{"lat": 36, "lon": 139}, 5]}',
+                           b'{"cameras": [{"lat": 36, "lon": 139, "maxspeed": "80"}]}'):
+                for bad, whole in ((first, second), (second, first)):
+                    with self.subTest(broken=broken, bad=bad.name):
+                        whole.write_text(good)
+                        bad.unlink(missing_ok=True)
+                        if broken is not None:
+                            bad.write_bytes(broken)
+                        alerts = CameraAlerts(first, second)
+                        self.assertEqual((alerts.count, [name for name, _ in alerts.unread]), (1, [bad.name]))
+                        self.assertTrue(alerts.update(NORTH(900), 139, 0, 60)[2])
+            alerts = CameraAlerts(Path(tmp) / "none.json")
+            self.assertEqual((alerts.count, alerts.update(35, 139, 0, 60)), (0, None))
+        self.assertEqual(self.alerts({"lat": 35, "lon": 139}).unread, [])
+
+    def test_the_app_starts_without_a_list_and_says_so_once(self):
+        import drive_mode_ui
+
+        here = Path(drive_mode_ui.__file__).parent
+        for missing, words in ((("cameras-own.json",), "一部"), (("cameras.json", "cameras-own.json"), "出ません")):
+            with self.subTest(missing=missing), TemporaryDirectory() as tmp:
+                for name in {"cameras.json", "cameras-own.json"} - set(missing):
+                    (Path(tmp) / name).write_bytes((here / name).read_bytes())
+                with patch.object(drive_mode_ui, "CAMERA_LISTS", [Path(tmp) / name for name in
+                                                                  ("cameras.json", "cameras-own.json")]), \
+                        patch("builtins.print") as log:
+                    ui = self.street()  # Without the words of the start, which go first.
+                self.addCleanup(ui.history.close)
+                lines = [str(call.args[0]) for call in log.call_args_list if call.args]
+                self.assertEqual([sum(name in line for line in lines) for name in missing], [1] * len(missing))
+                said = []
+                for second in range(60):
+                    with patch.object(drive_mode_ui.time, "monotonic", return_value=1e6 + second):
+                        ui.render()
+                    if ui.notice and (not said or said[-1] is not ui.notice):
+                        said.append(ui.notice)
+                self.assertEqual([notice.title for notice in said], ["一覧を読めません"])
+                self.assertIn(words, said[0].detail)
+
     def test_every_site_of_our_own_list_has_its_proof(self):
         own = json.loads((Path(__file__).resolve().parents[1] / "cameras-own.json").read_text(encoding="utf-8"))
         official = {"kyoto-police"}

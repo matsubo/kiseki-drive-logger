@@ -6,10 +6,17 @@ import re
 
 
 # Bump per released batch of changes (semantic versioning), with a new first entry in CHANGES.
-VERSION = '0.9.4'
+VERSION = '0.9.5'
 # Newest first: version, day, and up to five lines in Japanese and in English. The first three go into the description
 # that the handheld shows before an update.
 CHANGES = (
+    ('0.9.5', '2026-12-28',
+     ('オービスを 32 か所追加し、全国 229 か所に。高速道路が中心',
+      '全部ではありません。通知がなくても、ないとは限りません',
+      'オービスの一覧を読めない時も起動し、そのことを知らせます'),
+     ('32 more speed cameras, mostly on motorways: 229 places in Japan',
+      'Not all of them: no warning does not mean no camera',
+      'Starts even if a list of cameras cannot be read, and says so')),
     ('0.9.4', '2026-12-27',
      ('ライセンスに名前の条件を追加。改造版は別の名前で',
       'アプリの動きは 0.9.3 と同じです'),

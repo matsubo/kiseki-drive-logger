@@ -180,6 +180,8 @@ FILES_NOTICE = Notice('記録ファイルも保存', '記録ファイルもそ�
 # driving is meant: the first warning then comes after REMIND_S.
 MOVING_KMH, MOVING_S, REMIND_S, PARKED_S = 10, 10, 60, 600
 DRIFT_KMH = 30  # From here on the car moves by the GPS, whatever an OBD that answers 0 says.
+# OpenStreetMap's, which goes before our own.
+CAMERA_LISTS = [HERE / 'cameras.json', HERE / 'cameras-own.json']
 # A circuit whose line passes this close (m) to the car is where it is: from its paddock, too.
 HERE_M = 300
 # While a recording waits for its card, or its clock is in doubt (dm_open): looked at this often (s).
@@ -347,7 +349,13 @@ class DriveModeUI:
         self.web.ghost = self.ghost
         self.web_session = None
         self.suspended = False
-        self.cameras = CameraAlerts(HERE / 'cameras.json', HERE / 'cameras-own.json')
+        self.cameras = CameraAlerts(*CAMERA_LISTS)
+        self.untold = None  # Words for when the notice of the start is gone.
+        for name, error in self.cameras.unread:
+            print(f'Cameras: {name} cannot be read ({dm_fault.where(error)}); {self.cameras.count} places', flush=True)
+        if self.cameras.unread:
+            self.untold = Notice('一覧を読めません', 'オービスの通知は一部だけ。入れ直しで直ります'
+                                 if self.cameras.count else 'オービスの通知は出ません。入れ直しで直ります', T.warn, 8)
         self.camera = None
         self.beeps = CameraBeeps()
         self.speaker = Speaker()
@@ -1902,6 +1910,8 @@ class DriveModeUI:
             if trouble:
                 self.speaker.play('chime')
         # Drawn, and heard, from the first frame on that nothing more urgent holds.
+        if self.notice is None and self.untold:
+            self.notice, self.notice_until, self.untold = self.untold, None, None
         notice = self.notice
         free = self.quitting is None and self.chord_at is None and self.camera_warning is None
         if notice is not None:

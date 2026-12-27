@@ -33,8 +33,7 @@
   "driver-kitakanto-3": {"by": "運転者のブログ", "url": "https://minkara.carview.co.jp/userid/345314/blog/47673770", "date": "2024-04-24"},
   "driver-kitakanto-4": {"by": "運転者の投稿", "url": "https://x.com/manabooooon95/status/1818787585625669660", "date": "2024-08-01"},
   "driver-utsunomiya": {"by": "運転者のブログ", "url": "https://minkara.carview.co.jp/userid/345314/blog/48099290", "date": "2024-11-25"},
-  "driver-sugo": {"by": "運転者のブログ", "url": "https://nbox-life.com/2026/07/13/orbis-20260713", "date": "2026-07-13"},
-  "driver-natori": {"by": "運転者のブログ", "url": "https://nbox-life.com/2026/12/22/orbis-3-2-2", "date": "2026-12-22"}
+  "driver-sugo": {"by": "運転者のブログ", "url": "https://nbox-life.com/2026/07/13/orbis-20260713", "date": "2026-07-13"}
  },
  "cameras": [
   {"id": "tomei-up-111.2", "road": "東名高速道路", "toward": "東京", "kp": 111.2, "prefecture": "静岡", "kind": "semi-fixed", "lat": 35.15194, "lon": 138.78139, "direction": 120, "error_m": 70, "last_seen": "2023-05-04", "sources": ["kuruma-2023-03", "kuruma-2023-05", "clicccar-2023"]},
@@ -65,7 +64,6 @@
   {"id": "nagano-down-50.1", "road": "長野自動車道", "toward": "長野", "kp": 50.1, "prefecture": "長野", "kind": "semi-fixed", "lat": 36.41914, "lon": 138.00624, "direction": 30, "error_m": 110, "last_seen": "2023-04-19", "sources": ["kuruma-2022-05", "bestcar-2022", "clicccar-2023"]},
   {"id": "hokuriku-up-83.3", "road": "北陸自動車道", "toward": "米原", "kp": 83.3, "prefecture": "福井", "kind": "semi-fixed", "lat": 35.92502, "lon": 136.2011, "direction": 180, "error_m": 90, "last_seen": "2023-05-04", "sources": ["kuruma-2023-05", "clicccar-2023"]},
   {"id": "hokuriku-up-107.0", "road": "北陸自動車道", "toward": "米原", "kp": 107.0, "prefecture": "福井", "kind": "semi-fixed", "lat": 36.11696, "lon": 136.28113, "direction": 171, "error_m": 100, "last_seen": "2023-05-04", "sources": ["kuruma-2023-05", "clicccar-2023"]},
-  {"id": "hokuriku-down-107.9", "road": "北陸自動車道", "toward": "新潟", "kp": 107.9, "prefecture": "福井", "kind": "semi-fixed", "lat": 36.1248, "lon": 136.27877, "direction": 345, "error_m": 120, "last_seen": "2023-05-04", "sources": ["kuruma-2023-05", "clicccar-2023"]},
   {"id": "hanshin1-7.7", "road": "阪神高速1号環状線", "kp": 7.7, "prefecture": "大阪", "kind": "semi-fixed", "lat": 34.65922, "lon": 135.50922, "direction": 188, "error_m": 70, "last_seen": "2023-04-19", "sources": ["kuruma-2022-05", "motorfan-2021-04", "clicccar-2023"]},
   {"id": "hanshin3-up-4.6", "road": "阪神高速3号神戸線", "toward": "大阪", "kp": 4.6, "prefecture": "大阪", "kind": "semi-fixed", "lat": 34.70658, "lon": 135.45338, "direction": 117, "error_m": 80, "last_seen": "2023-04-19", "sources": ["kuruma-2022-05", "motorfan-2021-04", "clicccar-2023"]},
   {"id": "hanshin11-up-10.3", "road": "阪神高速11号池田線", "toward": "大阪", "kp": 10.3, "prefecture": "大阪", "kind": "semi-fixed", "lat": 34.76498, "lon": 135.4608, "direction": 168, "error_m": 80, "last_seen": "2023-04-19", "sources": ["kuruma-2022-05", "motorfan-2021-04", "clicccar-2023"]},
@@ -75,7 +73,6 @@
   {"id": "kyushu-down-211.4", "road": "九州自動車道", "toward": "鹿児島", "kp": 211.4, "prefecture": "熊本", "kind": "semi-fixed", "lat": 32.52648, "lon": 130.66373, "direction": 223, "error_m": 80, "last_seen": "2023-04-19", "sources": ["kuruma-2022-05", "bestcar-2022", "clicccar-2023"]},
   {"id": "fukuoka-out-11.6", "road": "福岡高速1号線（環状線外回り）", "toward": "天神", "kp": 11.6, "prefecture": "福岡", "kind": "semi-fixed", "lat": 33.60042, "lon": 130.36861, "direction": 103, "error_m": 90, "last_seen": "2023-05-04", "sources": ["kuruma-2023-05", "clicccar-2023"]},
   {"id": "fukuoka-in-11.6", "road": "福岡高速1号線（環状線内回り）", "toward": "百道", "kp": 11.6, "prefecture": "福岡", "kind": "semi-fixed", "lat": 33.60042, "lon": 130.36861, "direction": 283, "error_m": 90, "last_seen": "2023-05-04", "sources": ["kuruma-2023-05", "clicccar-2023"]},
-  {"id": "sendaitobu-down-11.2", "road": "仙台東部道路", "toward": "仙台港", "kp": 11.2, "prefecture": "宮城", "kind": "semi-fixed", "lat": 38.16804, "lon": 140.91509, "direction": 51, "maxspeed": 100, "error_m": 100, "last_seen": "2026-12-22", "sources": ["kuruma-2024-03", "driver-natori"]},
   {"id": "higashikanto-up-32.1", "road": "東関東自動車道", "toward": "東京", "kp": 32.1, "prefecture": "千葉", "kind": "fixed", "lat": 35.69679, "lon": 140.25673, "direction": 235, "error_m": 100, "last_seen": "2022-10-15", "sources": ["kuruma-2022-10", "clicccar-2011"]}
  ]
 }
