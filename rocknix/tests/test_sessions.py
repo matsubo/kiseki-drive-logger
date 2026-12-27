@@ -102,10 +102,11 @@ class SessionTests(unittest.TestCase):
             return Session(path, {'csv': path}, 0, [list(row) for row in rows], None)
 
         session = run((1, 84.47, 30.1, 31.0, 23.37), (2, None, None, None, None), (3, 79.436, 28.36, 29.44, 21.636),
-                      (4, 79.426, 28.41, 29.04, 21.976), (5, 78.9, 28.2, 29.0))  # The last one cut off by a power cut.
+                      (4, 79.426, 28.41, 29.04, 21.976), (5, 78.9, 28.2, 29.0, 2.1))  # The last one cut off by a power cut.
         self.assertEqual(session.fastest, (28.36, 29.04, 21.636))
         self.assertAlmostEqual(session.theoretical, 79.036)
-        for nothing in ((), ((1, None, None, None, None),), ((1, 40.0),)):
+        for nothing in ((), ((1, None, None, None, None),), ((1, 40.0),),
+                        ((1, 84.0, 42.0, 42.0), (2, 90.0, 30.0, 30.0, 30.0)), ((1, 84.0, 42.0, 42.0), (2, 90.0, 30.0, 30.0, 31.0))):
             self.assertEqual((run(*nothing).fastest, run(*nothing).theoretical), ((), None))
 
     def test_a_run_opens_with_its_best_lap_in_view(self):

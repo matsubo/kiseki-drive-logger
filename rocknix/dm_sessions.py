@@ -66,7 +66,10 @@ class Session:
 
     @cached_property
     def fastest(self):
-        """The fastest time of each sector, over the laps that count and have them all: they add up to the lap."""
+        """The fastest time of each sector, over the laps that count and have them all: they add up to the lap. () without
+        any, and where the rows differ in how many sectors they have."""
+        if len({len(lap) for lap in self.laps}) > 1:
+            return ()
         whole = [sectors for _, elapsed, *sectors in self.laps
                  if elapsed is not None and sectors and None not in sectors and abs(sum(sectors) - elapsed) < .01]
         return tuple(map(min, zip(*whole)))
