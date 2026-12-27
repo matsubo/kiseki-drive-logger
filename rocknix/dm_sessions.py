@@ -10,6 +10,7 @@ import secrets
 import stat
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
@@ -62,6 +63,24 @@ class Session:
     receipt: dict | None = None  # The latest line of .web.jsonl.
     more: bool = False  # It has other readings of the car that the Web takes.
     kept: dict | None = None  # What became of its raw files on the Web (mark_files).
+
+    @cached_property
+    def fastest(self):
+        """The fastest time of each sector, over the laps that count and have them all: they add up to the lap."""
+        whole = [sectors for _, elapsed, *sectors in self.laps
+                 if elapsed is not None and sectors and None not in sectors and abs(sum(sectors) - elapsed) < .01]
+        return tuple(map(min, zip(*whole)))
+
+    @property
+    def theoretical(self):
+        """The lap of the fastest sectors, or None."""
+        return sum(self.fastest) if self.fastest else None
+
+    @property
+    def best_offset(self):
+        """The first of the four laps shown at a time, with the best one among them."""
+        at = next((i for i, lap in enumerate(self.laps) if lap[1] is not None and lap[1] == self.best), 0)
+        return max(0, at - 3)
 
     @property
     def recovered(self):
@@ -685,7 +704,7 @@ class SessionBrowser:
         if self.job:
             self.job.cancel()
             self.job = None
-        self.offset, self.view, self.message = 0, 'detail', message
+        self.offset, self.view, self.message = self.selected.best_offset if self.entries else 0, 'detail', message
         self.preview = None
         self.lines = []
 
@@ -707,8 +726,9 @@ class SessionBrowser:
 
     def detail(self, index, active):
         self.cancel_summary()
-        self.index, self.view, self.offset = index, 'detail', 0
+        self.index, self.view = index, 'detail'
         session = self.selected
+        self.offset = session.best_offset
         if session.path != active and 'closed' in session.parts:
             prior = _prior(self.entries, session, active)
             self.summary_job = _SummaryJob(self.folder, self.device, session.path, prior)

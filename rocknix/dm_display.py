@@ -1507,18 +1507,22 @@ class Display:
                 self.text(23, y, f'{num:02}', 'label', ink)
                 self.text(114, y, fmt_laptime(elapsed), 'small', ink)
                 for j, seconds in enumerate(sectors[:3]):
-                    self.text(285+j*112, y, fmt(seconds, '.2f'), 'label', ink)
+                    fastest = s.fastest and seconds == s.fastest[j]
+                    self.text(285+j*112, y, fmt(seconds, '.2f'), 'label', T.best if fastest else T.text)
         if h.message or h.job:
             return
         if closed:
             self.line(20, 395, 620, 395)
-            self.text(20, 414, f'{s.size_label}   ·   {s.path.stem}', 'micro', T.muted)
+            self.text(20, 414, s.size_label if s.laps else f'{s.size_label}   ·   {s.path.stem}', 'micro', T.muted)
             if not s.laps and h.summary and h.summary['observed_ms'] < h.summary['duration_ms']:
                 self.text(620, 414, '距離・移動時間は速度取得時のみ', 'note', T.warn, 'right')
         if s.laps:
             best = f'   /   BEST   {fmt_laptime(s.best)}' if s.best is not None else ''
-            label = 'LAP' if len(s.laps) == 1 else 'LAPS'
-            self.text(620, 414, f'{len(s.laps)} {label}{best}', 'label', self.color, 'right')
+            label, right = 'LAP' if len(s.laps) == 1 else 'LAPS', 620
+            if s.theoretical is not None:
+                right = self.text(right, 414, fmt_laptime(s.theoretical), 'label', T.best, 'right').left - 8
+                right = self.text(right, 414, '理論', 'note', T.best, 'right').left - 18
+            self.text(right, 414, f'{len(s.laps)} {label}{best}', 'label', self.color, 'right')
 
     def _goal(self, lines):
         # goal_lines always contains the selected target and the current reading.

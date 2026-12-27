@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dm_recording import SessionLog
 from dm_racebox import _Decoder
-from dm_sessions import SessionBrowser, UploadState, additions, mark_sent, received_runs
+from dm_sessions import Session, SessionBrowser, UploadState, additions, mark_sent, received_runs
 from dm_model import Lap, load_courses
 from test_racebox import SAMPLE, MOVING
 
@@ -95,6 +95,33 @@ class SessionTests(unittest.TestCase):
         browser.act('Y', None)
         self.assertEqual(set(self.folder.iterdir()), {other, link})
         self.assertIsNone(browser.selected)
+
+    def test_the_fastest_sectors_and_the_theoretical_best_come_from_whole_laps_alone(self):
+        def run(*rows):
+            path = Path('racebox-20260307-101500-abcd1234.csv')
+            return Session(path, {'csv': path}, 0, [list(row) for row in rows], None)
+
+        session = run((1, 84.47, 30.1, 31.0, 23.37), (2, None, None, None, None), (3, 79.436, 28.36, 29.44, 21.636),
+                      (4, 79.426, 28.41, 29.04, 21.976), (5, 78.9, 28.2, 29.0))  # The last one cut off by a power cut.
+        self.assertEqual(session.fastest, (28.36, 29.04, 21.636))
+        self.assertAlmostEqual(session.theoretical, 79.036)
+        for nothing in ((), ((1, None, None, None, None),), ((1, 40.0),)):
+            self.assertEqual((run(*nothing).fastest, run(*nothing).theoretical), ((), None))
+
+    def test_a_run_opens_with_its_best_lap_in_view(self):
+        for best, offset in ((0, 0), (3, 0), (5, 2), (8, 5)):
+            path = self.folder / f'racebox-2026030{best}-101500-abcd1234.csv'
+            path.write_text('x')
+            path.with_suffix('.laps.csv').write_text('lap,time_s,sector_1_s\n' + ''.join(
+                f'{i + 1},{80 - (i == best)},{80 - (i == best)}\n' for i in range(9)))
+            browser = SessionBrowser(self.folder)
+            self.addCleanup(browser.close)
+            browser.open(None)
+            browser.act('A', None)
+            self.assertEqual((browser.view, browser.offset), ('detail', offset))
+            browser._back()  # From one of its questions.
+            self.assertEqual(browser.offset, offset)
+            path.unlink()
 
     def test_receipt_hard_link_cannot_modify_another_file(self):
         self.log.append(self.first)

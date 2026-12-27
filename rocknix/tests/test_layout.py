@@ -17,6 +17,7 @@ import pygame as pg
 from dm_open import MAX_GAP_S
 from dm_recording import _elapsed
 from drive_mode_ui import DRIVES, GNSS, HISTORY, SETTINGS, STATS, DriveModeUI, MODES, PEAK_PANELS
+from dm_core import fmt_laptime
 from dm_graph import CHANNELS, Trace
 from dm_imu import Capture
 from dm_model import Lap
@@ -288,7 +289,7 @@ class LayoutTests(unittest.TestCase):
                 (self.logs / f'{stem}.closed').write_text('0' * 32)
             if laps:
                 (self.logs / f'{stem}.laps.csv').write_text(
-                    'lap,time_s,s1,s2,s3\n' + '\n'.join(f'{i},{61 + i / 10:.3f},20.11,21.30,21.01'
+                    'lap,time_s,s1,s2,s3\n' + '\n'.join(f'{i},{61 + i / 10:.3f},20.11,21.30,{19.59 + i / 10:.2f}'
                                                        for i in range(1, laps + 1)) + '\n')
             if recovered:
                 (self.logs / f'{stem}.recovered').write_text('')
@@ -350,6 +351,9 @@ class LayoutTests(unittest.TestCase):
             h.index, h.view, h.offset = i, 'detail', 0
             h.summary = SUMMARY if 'closed' in entry.parts else None
             self.shot(f'history detail {entry.path.stem}')
+            if entry.laps:
+                drawn = [string for string, *_ in self.texts.boxes]
+                self.assertEqual((drawn.count('理論'), fmt_laptime(entry.theoretical) in drawn), (1, True))
             if len(entry.laps) > 4:
                 h.offset = len(entry.laps) - 4
                 self.shot(f'history detail {entry.path.stem} last laps')
