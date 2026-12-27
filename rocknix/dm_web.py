@@ -633,6 +633,7 @@ class WebPanel:
 
             target = device.link(credential, stop, show if pair else None)  # None: activate only.
             if another_account(folder, target.handle):
+                self.manual, self.changed = None, True  # What the last owner sent by hand is no choice of this one.
                 # Earlier runs are the last owner's: none goes to this account by itself.
                 left = [(root, path) for root, dev in auto.roots() for path in _quietly(unsent, root, dev, auto.where[2])]
                 for root, path in left:

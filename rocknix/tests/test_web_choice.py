@@ -10,6 +10,7 @@ from uuid import uuid4
 from dm_sessions import CONFIRM_DELAY
 from dm_web_api import Target
 from dm_web_auto import MAPLESS_NOTE
+from dm_web_credential import Credential
 from drive_mode_ui import HISTORY, SETTINGS
 from test_navigation import Buttons
 from test_web_auto import HEADER, ROWS
@@ -21,12 +22,12 @@ class ChoiceTests(Buttons):
         self.path = self.logs / 'racebox-20261224-101500-aa11bb22.csv'
         self.path.write_text(HEADER + ROWS)
         self.path.with_suffix('.closed').write_text(uuid4().hex)
-        target = Target('Driver', str(uuid4()), datetime.now(timezone.utc) + timedelta(days=90))
+        self.target = Target('Driver', str(uuid4()), datetime.now(timezone.utc) + timedelta(days=90))
 
         def linked(device, credential, stop, show):
             credential.save(secrets.token_urlsafe(32))
             device.supports_summary = self.summary
-            return target
+            return self.target
 
         self.summary = True
         self.enterContext(patch('dm_web.Device.link', linked))
@@ -135,6 +136,20 @@ class ChoiceTests(Buttons):
             self.press('RIGHT')
             self.assertEqual(self.chosen, (False, False, False))
             ui.web.close()
+
+    def test_another_account_begins_anew_and_the_same_one_does_not(self):
+        self.options()
+        self.press('RIGHT', 'X', 'Y')
+        self.through()
+        for handle, chosen in (('Driver', (False, True, True)), ('Somebody-else', (True, False, False))):
+            with self.subTest(handle):
+                self.ui._enter(0)
+                Credential(self.root).delete()  # The Web ended the link: nothing was erased here.
+                self.target = Target(handle, str(uuid4()), self.target.expires)
+                self.assertEqual(self.options(), chosen)
+        self.press('RIGHT')
+        self.assertEqual(self.chosen, (False, False, False))
+        self.assertNotIn('web_manual', json.loads(self.ui.config.read_text()))
 
     def test_the_minute_for_circuit_runs_is_his_choice_where_he_agreed_to_ten(self):
         self.ui.config.write_text(json.dumps({'web_auto': 'full'}))  # As an older version leaves it.
