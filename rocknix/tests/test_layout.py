@@ -302,7 +302,12 @@ class LayoutTests(unittest.TestCase):
         run(ACTIVE, 380_000, closed=False, laps=6)
         run('racebox-20261220-083012-1a2b3c4d', 1_900_000)
         run('racebox-20261218-090000-aa11bb22', 28_850_000, laps=12, sent=True)
+        for beside in ('advice.txt', 'goal.json', 'vbo'):
+            (self.logs / f'racebox-20261218-090000-aa11bb22.{beside}').write_text('')
         run('racebox-20261217-201100-ee55ff66', 3_300_000, recovered=True)
+        self.ui.stats.collector.found = Found(tuple(
+            (self.logs / f'{stem}.csv', Run(0, 35_999_000, 1_234_560, 35_000_000, 188.0))
+            for stem in ('racebox-20261220-083012-1a2b3c4d', 'racebox-20261217-201100-ee55ff66')))
 
     def statistics(self, *runs):
         self.ui.stats.collector.found = Found(tuple((Path(f'{i}.csv'), run) for i, run in enumerate(runs)))

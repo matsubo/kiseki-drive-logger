@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pygame as pg
 
 from dm_core import T
+from dm_stats import Found, Run
 from drive_mode_ui import DRIVES, GNSS, HISTORY, MODES, SETTINGS, DriveModeUI
 from layout import Texts, opened
 
@@ -209,6 +210,59 @@ class NavigationTests(Buttons):
             ui._retry = 99.5, 1  # Y on the minimal screen half a second ago, and it failed again.
             self.assertTrue(ui._next_panel())
         self.assertEqual(self.at, ('circuit', 'gear'))
+
+
+class RunListTests(Buttons):
+    """What a row of 走行履歴 says of a run."""
+
+    def add(self, stem, *figures, laps=''):
+        path = self.logs / f'{stem}.csv'
+        path.write_text('x')
+        path.with_suffix('.closed').write_text('0' * 32)
+        if laps:
+            path.with_suffix('.laps.csv').write_text('lap,time_s,sector_1_s\n' + laps)
+        return path, Run(0, *figures)
+
+    def publish(self, *runs):
+        self.ui.stats.collector.found = Found(runs)
+
+    def test_a_run_without_laps_says_how_far_and_how_long(self):
+        self.publish(self.add('racebox-20261224-101500-aa11bb22', 4_200_000, 42_310, 3_900_000, 88.0),
+                     self.add('racebox-20261224-091500-aa11bb22', 1_300_000, 18_320, 1_200_000, 150.0, laps='1,84.47,84.47\n'),
+                     self.add('racebox-20261224-081500-aa11bb22', 600_000, 9_000, 590_000, 90.0, laps='1,,\n'))
+        self.go('history')
+        drawn = self.drawn()
+        for text in ('42.3 km・1時間10分', '1:24.47', '9.00 km・10分'):  # No lap of the last one counts.
+            self.assertIn(text, drawn)
+        self.assertFalse(any('-:--' in text or ' MB' in text or ' B' in text or 'CSV' in text or '88' in text for text in drawn), drawn)
+        self.press('A')
+        drawn = self.drawn()
+        self.assertTrue(any('CSV' in text and '33 B' in text for text in drawn), drawn)
+        self.press('B')
+        self.ui.units['speed'] = 'mph'
+        self.assertIn('26.3 mi・1時間10分', self.drawn())
+
+    def test_what_is_not_known_yet_or_never_will_be(self):
+        self.publish(self.add('racebox-20261224-101500-aa11bb22', 45_000),
+                     (self.add('racebox-20261224-091500-aa11bb22')[0], Run(0, pending=True)),
+                     self.add('racebox-20261224-081500-aa11bb22'))
+        self.go('history')
+        drawn = self.drawn()
+        self.assertIn('45秒', drawn)
+        self.assertEqual((drawn.count('集計中'), drawn.count('--')), (1, 2))  # One is in no statistics.
+
+    def test_hundreds_of_runs_scroll_without_a_look_at_the_card(self):
+        runs = [self.add(f'racebox-2026{month:02}{day:02}-101500-aa11bb22', 4_200_000, 42_310, 3_900_000, 88.0)
+                for month in range(1, 13) for day in range(1, 29)]
+        self.publish(*runs)
+        self.ui.stats.collector._wake.clear()
+        self.go('history')
+        self.assertTrue(self.ui.stats.collector._wake.is_set())  # The cards are read again, on its own thread.
+        self.ui.render()
+        with patch('os.open', side_effect=AssertionError), patch('os.stat', side_effect=AssertionError):
+            for _ in range(20):
+                self.press('DOWN')
+                self.assertGreater(self.drawn().count('42.3 km・1時間10分'), 1)
 
 
 class LastDriveTests(Buttons):

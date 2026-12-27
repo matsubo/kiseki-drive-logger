@@ -868,6 +868,7 @@ class DriveModeUI:
             self.history.more = announced_more(self.config.parent)
             self.history.linked = self.web.linked
             self.history.open(self.hub.log.path)
+            self.stats.collector.look()  # How far each went.
         elif self.panel.key == 'stats':
             self.stats.open()
 

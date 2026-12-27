@@ -435,6 +435,7 @@ class Stats:
         self.day = None  # A day of the period shown, or None for the one we are in.
         self._live = []  # _Live of each file not taken over by the Collector yet, oldest first
         self._closed = None  # (Found, period, its closed runs' totals, the oldest and the newest run's day)
+        self._runs = None, {}  # (Found, its runs by path)
         self._view, self._key, self._at = None, None, 0.0
 
     def update(self, log, busy):
@@ -478,6 +479,18 @@ class Stats:
     def open(self):
         self._view = None
         self.collector.look()
+
+    def run(self, path):
+        """The figures of one recording, or None where there are none. Never reads a card."""
+        for live in self._live:
+            if live.path == path:
+                return live.run
+        found = self.collector.found
+        if found is None:
+            return Run(0, pending=True)
+        if self._runs[0] is not found:
+            self._runs = found, dict(found.runs)
+        return self._runs[1].get(path)
 
     def select(self, unit, now):
         """Another unit: 今日 is today; the others show the period around the one that was open."""

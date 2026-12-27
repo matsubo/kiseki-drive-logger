@@ -126,8 +126,7 @@ class Session:
     def formats(self):
         return ' + '.join(name for name, present in (
             ('VBO', any(k.endswith('vbo') for k in self.parts)), ('CSV', True),
-            ('OBD', 'obd.csv' in self.parts), ('LAPS', 'laps.csv' in self.parts),
-            ('DRAG', 'drag.csv' in self.parts),
+            ('OBD', 'obd.csv' in self.parts), ('DRAG', 'drag.csv' in self.parts),
             ('AI', 'advice.txt' in self.parts), ('GOAL', 'goal.json' in self.parts)) if present)
 
 

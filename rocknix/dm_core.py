@@ -224,6 +224,27 @@ def fmt(value, spec: str, signed: bool = False) -> str:
     return format(value, sign + ("" if spec[-1] == "d" else "z") + spec.removeprefix("+"))
 
 
+def fmt_distance(metres: Optional[int], unit: str, digits: int = 2) -> Tuple[str, str]:
+    """(number, unit) of a distance on the road for a unit of speed, with `digits` decimals from 10 km (mi) on."""
+    imperial = unit == "mph"
+    if metres is None:
+        return "--", "mi" if imperial else "km"
+    scaled = metres / (1609.344 if imperial else 1000)
+    if scaled < 1:
+        return (f"{metres / .3048:.0f}", "ft") if imperial else (str(metres), "m")
+    return f"{scaled:.{2 if scaled < 10 else digits}f}", "mi" if imperial else "km"
+
+
+def fmt_drive(metres: Optional[int], seconds: Optional[float], unit: str) -> str:
+    """How far and how long, in words: 42.3 km・1時間10分. '--' with neither."""
+    parts = [] if metres is None else [" ".join(fmt_distance(metres, unit, 1))]
+    if seconds is not None:
+        minutes, rest = divmod(int(seconds), 60)
+        hours, minutes = divmod(minutes, 60)
+        parts.append(f"{hours}時間{minutes}分" if hours else f"{minutes}分" if minutes else f"{rest}秒")
+    return "・".join(parts) or "--"
+
+
 def fmt_laptime(seconds: Optional[float]) -> str:
     if seconds is None:
         return "-:--.--"

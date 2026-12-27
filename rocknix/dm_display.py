@@ -20,7 +20,7 @@ from dm_web_auto import SYNC_OFF
 
 from dm_core import (
     FONT_DIR, T, Icon, Fonts, TextCache, PRESSURE_FMT, aa_circle, aa_polygon, arc_band,
-    conv_pressure, conv_speed, conv_temp, fmt, fmt_laptime, mix, polar, thick_line, thick_polyline,
+    conv_pressure, conv_speed, conv_temp, fmt, fmt_distance, fmt_drive, fmt_laptime, mix, polar, thick_line, thick_polyline,
 )
 
 
@@ -1386,16 +1386,6 @@ class Display:
                       'note', T.best, 'right')
             self.line(330, y + 20, 620, y + 20)
 
-    def distance(self, metres, digits=2):
-        """(number, unit) of a distance on the road, with `digits` decimals from 10 km (mi) on."""
-        imperial = self.su == 'mph'
-        if metres is None:
-            return '--', 'mi' if imperial else 'km'
-        scaled = metres / (1609.344 if imperial else 1000)
-        if scaled < 1:
-            return (f'{metres / .3048:.0f}', 'ft') if imperial else (str(metres), 'm')
-        return f'{scaled:.{2 if scaled < 10 else digits}f}', 'mi' if imperial else 'km'
-
     def stats(self, ui):
         """統計: one period's totals in large numbers. All in one colour: none of them is a feat."""
         view = ui.stats.view(ui.utc_now)
@@ -1408,7 +1398,7 @@ class Display:
         if not t.runs:
             self.text(320, 244, '集計中' if view.loading else '走行なし', 'jp', T.muted, 'center')
         else:
-            distance, unit = self.distance(t.distance_m, 1)
+            distance, unit = fmt_distance(t.distance_m, self.su, 1)
             for i, (label, unit, value) in enumerate((
                     ('距離', unit, distance), ('移動時間', '', _elapsed(t.moving_ms)),
                     ('平均速度', self.su, fmt(conv_speed(t.average_kmh, self.su), '.1f')),
@@ -1434,7 +1424,7 @@ class Display:
 
     def activity(self, stats, compact):
         """A single speed source covers only observed intervals, never the gaps."""
-        value, unit = self.distance(stats['distance_m'])
+        value, unit = fmt_distance(stats['distance_m'], self.su)
         y, height = (142, 34) if compact else (164, 52)
         for i, (label, reading) in enumerate((
                 (f'計測距離  /  {unit}', value),
@@ -1518,18 +1508,19 @@ class Display:
                     self.text(285+j*112, y, fmt(seconds, '.2f'), 'label', T.best if fastest else T.text)
         if h.message or h.job:
             return
-        if closed:
-            self.line(20, 395, 620, 395)
-            self.text(20, 414, s.size_label if s.laps else f'{s.size_label}   ·   {s.path.stem}', 'micro', T.muted)
-            if not s.laps and h.summary and h.summary['observed_ms'] < h.summary['duration_ms']:
-                self.text(620, 414, '距離・移動時間は速度取得時のみ', 'note', T.warn, 'right')
+        right = 620
         if s.laps:
             best = f'   /   BEST   {fmt_laptime(s.best)}' if s.best is not None else ''
-            label, right = 'LAP' if len(s.laps) == 1 else 'LAPS', 620
+            label = 'LAP' if len(s.laps) == 1 else 'LAPS'
             if s.theoretical is not None:
                 right = self.text(right, 414, fmt_laptime(s.theoretical), 'label', T.best, 'right').left - 8
                 right = self.text(right, 414, '理論', 'note', T.best, 'right').left - 18
-            self.text(right, 414, f'{len(s.laps)} {label}{best}', 'label', self.color, 'right')
+            right = self.text(right, 414, f'{len(s.laps)} {label}{best}', 'label', self.color, 'right').left - 16
+        elif closed and h.summary and h.summary['observed_ms'] < h.summary['duration_ms']:
+            right = self.text(right, 414, '距離・移動時間は速度取得時のみ', 'note', T.warn, 'right').left - 16
+        if closed:
+            self.line(20, 395, 620, 395)
+            self._private(f'{s.size_label}   ·   {s.formats}', 414, width=right - 20, face='micro', color=T.muted)
 
     def _goal(self, lines):
         # goal_lines always contains the selected target and the current reading.
@@ -1625,8 +1616,6 @@ class Display:
             return
         if h.view == 'list':
             self.text(20, 111, f'{h.index+1:02}  /  {len(h.entries):02}', 'micro', T.muted)
-            self.text(449, 111, 'BEST LAP', 'micro', T.muted, 'right')
-            self.text(610, 111, 'SIZE  /  WEB', 'micro', T.muted, 'right')
             first = max(0, h.index-3)
             for i, row in enumerate(h.entries[first:first+4]):
                 y = 160 + i*68
@@ -1634,11 +1623,17 @@ class Display:
                 active = row.path == ui.hub.log.path
                 ink, dim = (T.bg, T.bg) if selected else (T.text, T.muted)
                 self.slab(13, y-30, 613, 61, self.color if selected else T.card)
-                self.text(40, y-11, row.date, 'small', ink)
-                right = self.text(40, y+15, row.formats, 'micro', dim).right
+                self.text(40, y-13, row.date, 'small', ink)
+                if row.best is not None:
+                    right = self.text(40, y+16, 'BEST', 'micro', dim).right
+                    right = self.text(right + 8, y+15, fmt_laptime(row.best), 'small', ink).right
+                else:
+                    run = ui.stats.run(row.path)
+                    words = ('--' if run is None else '集計中' if run.pending else
+                             fmt_drive(run.distance_m, None if run.duration_ms is None else run.duration_ms / 1000, self.su))
+                    right = self.text(40, y+15, words, 'jp', ink).right
                 if row.recovered:  # Closed on a later start after a crash, quit or sleep.
-                    self.text(right + 14, y+15, '復元した走行', 'note', ink if selected else T.warn)
-                self.text(449, y, fmt_laptime(row.best), 'small', ink, 'right')
+                    self.text(right + 18, y+15, '復元した走行', 'note', ink if selected else T.warn)
                 if active:
                     state = ui.record_state
                     self.text(606, y, _RECORDING[state], 'note',
@@ -1646,8 +1641,7 @@ class Display:
                               T.crit if _INDICATOR[state] in ('rec', 'fault') else T.warn, 'right')
                 else:
                     label, color = _UPLOAD[h.label(row)]
-                    self.text(606, y-11, row.size_label, 'label', ink, 'right')
-                    self.text(606, y+15, label, 'note', ink if selected else color, 'right')
+                    self.text(606, y, label, 'note', ink if selected else color, 'right')
         else:
             self.session_detail(h, s)
         status = h.message or ('Claude Code で分析中…' if h.job else '')
