@@ -742,6 +742,7 @@ def parked(w):
     w.stand(1)
     w.shoot('satellites')
 
+    add_up(w)
     ui._enter(HISTORY)
     sent(w)
     lapped = next(i for i, entry in enumerate(ui.history.entries) if entry.best is not None)
@@ -754,7 +755,6 @@ def parked(w):
     look(w, next(i for i, entry in enumerate(ui.history.entries) if '20261212' in entry.path.stem))
     w.shoot('run')
     ui.act('B')
-    add_up(w)
     ui._enter(HISTORY, STATS)
     ui.stats.select('month', ui.utc_now)
     w.shoot('statistics')
