@@ -403,10 +403,12 @@ class RecordingTests(LightCase):
         app.frames(3)
         log, release, stuck = app.ui.hub.log, Event(), Event()
         self.addCleanup(release.set)
+        sync = log._sync
 
-        def hangs(fd):
+        def hangs(*args):
             stuck.set()
             release.wait(20)
+            return sync(*args)
 
         def second():
             """A sample that nobody waits for: the writer hangs."""
@@ -416,17 +418,19 @@ class RecordingTests(LightCase):
             self.found(app, 'ok')  # What the look finds, from the memory of the system.
             app.ui.render()
 
-        with patch('dm_recording.os.fsync', hangs):
+        with patch.object(log, '_sync', hangs):  # The recorder's alone: the note of the recording has a thread and an fsync too.
+            end = time.perf_counter() + 20
             while not stuck.is_set():
-                second()
-                time.sleep(.01)
+                self.assertLess(time.perf_counter(), end)
+                if log._busy is None and not log._pending.qsize():  # While the writer works, the clock waits for it.
+                    second()
+                time.sleep(.001)
             app.played.clear()
-            for _ in range(LATE_S - 1):
+            while self.world.uptime < log._busy + LATE_S - 1:
                 second()
             self.assertFalse(log.late)
             self.says(app, 'gps')
-            for _ in range(3):
-                second()
+            second()
             self.says(app, 'error')
             self.assertEqual((app.ui.card, log.error, app.played), ('stalled', False, ['chime']))
             self.assertTrue(any('カードの書き込みが遅れています' in string for string in self.shown(app)[1]))

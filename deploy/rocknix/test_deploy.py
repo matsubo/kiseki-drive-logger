@@ -516,6 +516,7 @@ ENTRY = b'the script for PORTS'
 
 class Card(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(os.umask, os.umask(0o022))  # The handheld's: a file that others may write is refused, by design.
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.storage = Path(tmp.name).resolve()

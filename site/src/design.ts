@@ -139,7 +139,7 @@ const ja = {
     title: 'PC で確かめる',
     text: ['本体も車も要りません。<a href="https://docs.astral.sh/uv/">uv</a> があれば、次の命令で動きます。テストは外のネットワークにつなぎません。'],
     commands: [
-      ['早いテスト', 'umask 022\nuv run --no-project --python 3.14 --with pygame-ce \\\n  python -B tests/quick.py'],
+      ['早いテスト', 'uv run --no-project --python 3.14 --with pygame-ce \\\n  python -B tests/quick.py'],
       ['画面を窓で開く（矢印、Enter が A、Backspace が B、Tab が SELECT、W と E が L2 と R2）', 'KISEKI_CONFIG_DIR=$(mktemp -d) PYTHONPATH=rocknix:src \\\n  uv run --no-project --python 3.14 --with pygame-ce \\\n  --with bleak --with dbus-fast \\\n  python -B rocknix/drive_mode_ui.py --window'],
       ['このサイトの画面を、作った走行で作り直す', 'uv run --script site/shots.py'],
     ],
