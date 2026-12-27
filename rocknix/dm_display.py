@@ -49,6 +49,7 @@ _BORDER = 8
 _DIM = .35
 # The shift light on the circuit's lap timer and gear: both edges, between header and key bar, left free by the panels.
 _EDGES = pg.Rect(0, 45, 12, 387), pg.Rect(628, 45, 12, 387)
+_EDGES_OFF = 100  # They go out so far (rpm) below it: a needle at the limit makes no flicker.
 # Over the camera's limit the whole screen turns this much (of 255) toward red: no further, so the
 # red speed still reads on it (4.7:1).
 _TINT = 70
@@ -251,6 +252,7 @@ class Display:
         self._camera_lights = CameraLights()
         self._screen, self._screen_at = None, -math.inf  # This frame's 'invert' or 'tint', when the last began.
         self._unsaved_at = None  # When the card went missing or failed, while it stays so.
+        self._edges = False  # _EDGES are lit.
         self.speeding = None  # The camera warning's 'over' or 'caution', for the speed readouts.
         self.record_key = None  # ('L2+R2', its action) on screens where the hold records, else None.
         self.key_toast = None  # A message shown in place of a screen's own key bar (KISEKI Web).
@@ -771,6 +773,8 @@ class Display:
             if hold is not None:
                 self.record_hold(hold, action)
             return
+        self._edges = (mode.key == 'circuit' and key in ('lap', 'gear') and not ui.menu_open and self.raw.rpm is not None
+                       and nearest(self.raw.rpm) > ui.setup.shift_rpm - (_EDGES_OFF if self._edges else 1))
         self.s.fill(T.bg)
         self.header(ui, mode)
         if ui.menu_open:
@@ -789,7 +793,7 @@ class Display:
                 getattr(self, key)(ui)
             if ui.show_max:
                 self._max_frame()
-            if mode.key == 'circuit' and key in ('lap', 'gear') and self.shift_light(ui):
+            if self._edges:
                 for edge in _EDGES:
                     pg.draw.rect(self.s, T.crit, edge)
         self.footer(ui, mode, peaks, shown is not None)

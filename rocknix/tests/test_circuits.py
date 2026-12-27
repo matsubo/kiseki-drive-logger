@@ -203,6 +203,26 @@ class CircuitTests(unittest.TestCase):
             with self.subTest(mode=mode, panel=panel, rpm=rpm):
                 self.assertEqual(lit(mode, panel, rpm), light)
 
+    def test_the_edges_do_not_flicker_at_the_limit(self):
+        ui = self.ui
+        ui.hub.log.folder = self.config
+        at = ui.setup.shift_rpm
+
+        def lit(rpm, panel=0):
+            ui._enter(1, panel)
+            ui.tm.rpm = rpm
+            ui.render()
+            return ui.screen.get_at((1, 240))[:3] == T.crit
+
+        for rpm, light in ((at - 50, False), (at, True), (at - 20, True), (at + 10, True), (at - 99, True), (at - 100, False),
+                           (at - 50, False), (at, True), (None, False), (at - 50, False)):
+            with self.subTest(rpm=rpm):
+                self.assertEqual(lit(rpm), light)
+        self.assertTrue(lit(at))
+        self.assertTrue(lit(at - 50, 1))  # The same light on the gear.
+        self.assertFalse(lit(at - 50, 2))
+        self.assertFalse(lit(at - 50, 0))  # It was out in between.
+
     def test_a_lap_that_does_not_count_is_not_shown_large(self):
         ui = self.ui
         ui._enter(1, 0)
