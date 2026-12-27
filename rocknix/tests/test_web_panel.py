@@ -20,7 +20,7 @@ from dm_display import Display
 from dm_ghost import Ghost
 from test_ghost import EPOCH, grant
 from test_display import AVOIDED
-from layout import Texts
+from layout import Texts, japanese
 from dm_sessions import CONFIRM_DELAY, SessionBrowser, mark_sent
 from dm_web import MIGRATED, UNLINKED, WebPanel
 from dm_web_credential import Credential
@@ -29,6 +29,7 @@ from dm_web_api import Exists, Target, WebError
 from dm_web_recording import Review
 
 
+setUpModule = japanese
 FIXTURES = Path(__file__).parent / 'fixtures'
 # The generated code of the 0.5.0 fixtures (indexes into U D L R A X Y R1).
 LEGACY_KEYS = tuple(CODE_KEYS[i % 8] for i in range(20))
@@ -1712,6 +1713,27 @@ class PanelTests(unittest.TestCase):
         p.open()
         p.target, p.screen, p.auto_choice, p.auto_count = self.target, 'auto_confirm', 'summary', 3
         self.assertFalse([t for t in drawn(p) if '記録時のモード' in t])  # A summary carries no hints.
+        p.close()
+
+    def test_when_circuit_runs_go_is_said_and_fits(self):
+        path, _ = self.received_run()
+        p = self.panel
+        for choice, quick, sooner, line in (('full', False, False, '10 分後に送信。Y で 1 分後'), ('full', True, True, 'Y で 10 分後に戻せます'),
+                                            ('off', False, False, 'A で連携先と')):
+            with self.subTest(choice=choice, quick=quick):
+                p.open(path, recordings_dir=path.parent)
+                p.auto.choice, p.auto.quick, p.linked, p.excluded = choice, quick, True, None
+                for screen, words in (('auto', line), ('exclude', 'サーキットは 1 分' if sooner else '10 分待って')):
+                    p.screen, p.auto_cursor = screen, 4
+                    boxes = [(text, box) for text, box in drawn_boxes(p) if 'サーキット' in text or words in text]
+                    self.assertTrue(any(words in text for text, _ in boxes), boxes)
+                    for text, box in boxes:
+                        self.assertTrue(box.left >= 16 and box.right <= 624, (text, box))
+                p.close()
+        p.open()
+        p.target, p.screen, p.auto_choice, p.auto_count = self.target, 'auto_confirm', 'summary', 999
+        (text, box), = [(text, box) for text, box in drawn_boxes(p) if 'サーキット 1 分' in text]
+        self.assertTrue('終了 10 分' in text and box.left >= 16 and box.right <= 624, (text, box))
         p.close()
 
     def test_new_web_terms_say_sending_is_stopped_until_accepted_and_fit(self):

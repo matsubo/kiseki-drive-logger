@@ -297,6 +297,7 @@ class DriveModeUI:
         self.zero_at = None  # When it last took a measured value (wall clock), if known.
         self.zero_message = ''
         self.auto_choice, self.auto_visibility = 'off', 'private'
+        self.auto_quick = False  # AutoSender.quick
         self.web_manual = None  # WebPanel.manual
         self.record_hz = dict(RECORD_HZ)
         # グラフ: each driving mode's six lines ([reading, span]), the one ↑↓ chose, and the row in the
@@ -352,7 +353,7 @@ class DriveModeUI:
         self.web = WebPanel(config_dir)
         self.web.manual = self.web_manual
         self.auto = self.web.auto
-        self.auto.choice, self.auto.visibility = self.auto_choice, self.auto_visibility
+        self.auto.choice, self.auto.visibility, self.auto.quick = self.auto_choice, self.auto_visibility, self.auto_quick
         self.auto.own = self.own
         self.stats = Stats(config_dir, self.auto.roots)
         self.hub.recorded = self.stats.recorded
@@ -460,6 +461,7 @@ class DriveModeUI:
             self.storage_index = 1
         if saved.get('web_auto') in AUTO_FORMATS:
             self.auto_choice = saved['web_auto']
+            self.auto_quick = self.auto_choice != 'off' and saved.get('web_auto_circuit') is True
         manual = saved.get('web_manual')
         if isinstance(manual, dict):
             chosen = tuple(manual.get(key) for key in ('summary', 'position', 'utc'))
@@ -519,6 +521,8 @@ class DriveModeUI:
                 'record_hz': self.record_hz, 'graph': self.graph}
         if self.auto.visibility != 'private':
             data['web_visibility'] = self.auto.visibility
+        if self.auto.quick:
+            data['web_auto_circuit'] = True
         if self.web.manual is not None:
             data['web_manual'] = dict(zip(('summary', 'position', 'utc'), self.web.manual))
         data['imu'] = imu = {'zero': 'auto' if self.zero_auto else 'manual'}

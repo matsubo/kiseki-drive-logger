@@ -957,18 +957,23 @@ class AutoTests(unittest.TestCase):
         os.utime(path.with_suffix('.closed'), (self.wall, self.wall))
         return path
 
-    def later(self, seconds):
+    def later(self, seconds, speed=0.0, **more):
+        """So long after, with the car as the UI says it is on every frame."""
         self.wall += seconds
         self.now += seconds
+        self.auto.update(speed, self.logs, None, None, **more)
         return self.auto.step()
 
-    def test_a_circuit_run_goes_after_a_minute_and_the_others_after_ten(self):
+    def circuit(self):
         self.auto.grace, self.wall = GRACE, 1_798_000_000.0
         self.auto.wall = lambda: self.wall
+
+    def test_a_circuit_run_goes_after_a_minute_and_the_others_after_ten(self):
+        self.circuit()
         circuit, street, home, old = (self.ended('20000101-000000', 'street', 'circuit'), self.ended('20000102-000000', 'street'),
                                       self.ended('20000103-000000', 'circuit', 'street'), self.ended('20000104-000000'))
         self.enable()
-        self.assertEqual(self.auto.step(), PERIOD)
+        self.assertEqual(self.later(0), PERIOD)
         self.assertEqual(self.auto.status[0], '自動送信 待機中  /  終了後 1〜10 分待ち 4 件')
         self.later(CIRCUIT_GRACE - 1)
         self.assertFalse(self.device.sent)
@@ -980,19 +985,17 @@ class AutoTests(unittest.TestCase):
             self.assertTrue(path.with_suffix('.web.jsonl').exists())
 
     def test_a_circuit_run_waits_for_the_car_to_stand_and_for_the_next_recording_to_end(self):
-        self.auto.grace, self.wall = GRACE, 1_798_000_000.0
-        self.auto.wall = lambda: self.wall
+        self.circuit()
         run = self.ended('20000101-000000', 'circuit')
         self.enable()
-        self.assertEqual(self.auto.step(), CIRCUIT_GRACE)
+        self.assertEqual(self.later(0), CIRCUIT_GRACE)
         self.assertEqual(self.auto.status[0], '自動送信 待機中  /  終了後 1 分待ち 1 件')
-        for busy in (dict(speed=30.0), dict(speed=0.0, recording=True), dict(speed=0.0, drive='a' * 32)):
-            self.auto.update(folder=self.logs, device=None, active=None, **busy)
-            self.auto._wake.clear()
-            self.later(CIRCUIT_GRACE)
+        for busy in (dict(speed=30.0), dict(recording=True), dict(drive='a' * 32),
+                     dict(speed=None)):  # No receiver says how fast it is: not known to stand.
+            self.later(CIRCUIT_GRACE, **busy)
             self.assertFalse(self.device.sent, busy)
             self.assertEqual(self.auto.status[0], '自動送信 待機中  /  終了後 10 分待ち 1 件')
-        self.auto.drive = None
+        self.auto._wake.clear()
         self.auto.update(0.0, self.logs, None, None)
         self.assertTrue(self.auto.interrupted)  # It stands now: looked at at once, not at the next pass.
         self.auto.step()
@@ -1003,12 +1006,65 @@ class AutoTests(unittest.TestCase):
         self.auto.update(0.0, self.logs, None, None)
         self.assertFalse(self.auto.interrupted)  # Nothing waits for that any more.
 
+    def test_each_circuit_run_is_looked_at_again_before_it_goes(self):
+        off = {'driving off': lambda run: self.auto.update(30.0, self.logs, None, None),
+               'no speed any more': lambda run: self.auto.update(None, self.logs, None, None),
+               'another recording': lambda run: self.auto.update(0.0, self.logs, None, None, recording=True),
+               'a screen that stands still': lambda run: setattr(self, 'now', self.now + 60),
+               'left out': lambda run: exclude_auto(self.logs, run, True)}
+        for name, happens in off.items():
+            for at in ('sent', 'prepared'):
+                with self.subTest(name, at=at):
+                    for path in self.logs.iterdir():
+                        path.unlink()
+                    self.device.sent.clear()
+                    self.auto._seen.clear()
+                    self.circuit()
+                    first, second = self.ended('20000101-000000', 'circuit'), self.ended('20000102-000000', 'circuit')
+                    self.enable()
+                    self.later(0)
+                    import dm_web_auto
+                    real = dm_web_auto.prepare
+
+                    def prepared(folder, path, *args):
+                        body = real(folder, path, *args)
+                        if at == 'prepared' and path == second:
+                            happens(second)
+                        return body
+
+                    self.device.on_send = (lambda: happens(second)) if at == 'sent' else None
+                    with patch('dm_web_auto.prepare', prepared):
+                        self.later(CIRCUIT_GRACE)
+                    self.device.on_send = None
+                    self.assertTrue(first.with_suffix('.web.jsonl').exists())
+                    self.assertFalse(second.with_suffix('.web.jsonl').exists())
+                    self.assertEqual(self.auto.state, 'idle')
+                    self.later(GRACE, 30.0)
+                    self.assertEqual(second.with_suffix('.web.jsonl').exists(), name != 'left out')
+
+    def test_who_agreed_to_ten_minutes_keeps_them_until_he_chooses_the_minute(self):
+        self.circuit()
+        run = self.ended('20000101-000000', 'circuit')
+        link(self.config, self.token, self.target)
+        self.auto.choice = 'detail'  # From the settings of an older version: agreed before there was the minute.
+        self.later(0)
+        self.later(CIRCUIT_GRACE)
+        self.assertFalse(self.device.sent)
+        self.assertEqual(self.auto.status[0], '自動送信 待機中  /  終了後 10 分待ち 1 件')
+        self.auto.hurry(True)
+        self.assertTrue(self.auto.changed and self.auto.interrupted)
+        self.later(1)
+        self.assertTrue(run.with_suffix('.web.jsonl').exists())
+        self.auto.disable()
+        self.assertFalse(self.auto.quick)
+        self.auto.enable('detail')  # The consent of now says it.
+        self.assertTrue(self.auto.quick)
+
     def test_a_circuit_run_can_be_left_out_within_its_minute(self):
-        self.auto.grace, self.wall = GRACE, 1_798_000_000.0
-        self.auto.wall = lambda: self.wall
+        self.circuit()
         run = self.ended('20000101-000000', 'circuit')
         self.enable()
-        self.auto.step()
+        self.later(0)
         self.later(CIRCUIT_GRACE - 5)
         exclude_auto(self.logs, run, True)
         self.later(GRACE)

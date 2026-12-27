@@ -8,7 +8,7 @@ import csv
 from datetime import datetime, timezone
 import errno
 from http.client import HTTPException
-from math import ceil
+from math import ceil, inf
 import os
 from queue import SimpleQueue
 import sys
@@ -61,7 +61,9 @@ ASK_COURSES, PARKED_KMH = 3600, 1
 # after now (the wall clock is behind): from when this run of the app first saw it.
 GRACE = 600
 # One that ended in サーキット waits this long, while the car stands and nothing is recorded: it is wanted before the next heat.
+# Only for an owner who agreed to that (AutoSender.quick): older consents say ten minutes.
 CIRCUIT_GRACE = 60
+STANDS_S = 5  # The UI says so on every frame: older than this, it is not known.
 # The Web link expires 90 days after it was confirmed: known this many days ahead (link_days).
 EXPIRY_WARN_DAYS = 7
 FIRST_RETRY, MAX_RETRY = 30, 600
@@ -219,7 +221,9 @@ class AutoSender:
         self.state, self.reason = 'idle', ''
         self.pending = self.sent = self.waiting = 0
         self.minutes = ''  # That those `waiting` wait after their end: '10', '1' or '1〜10'.
-        self._awaits_stop = False  # One of them goes sooner if the car stands.
+        self.quick = False  # Circuit runs may go after CIRCUIT_GRACE. The UI persists it with `choice`.
+        self._stood_at = -inf  # self.clock() time when a receiver last said that the car stands, with nothing recorded.
+        self._awaits_stop = False  # A run goes sooner if the car stands.
         self.skipped = set()
         self.unrecovered = False  # Recovery at start left recordings open (or could not run).
         self.receipts = SimpleQueue()
@@ -310,13 +314,24 @@ class AutoSender:
         if recording and not self.recording:
             give_way()
         self.recording = recording
-        before, self.parked = self.parked, not recording and drive is None and (speed is None or speed < PARKED_KMH)
-        if active != self.where[2] or drive != self.drive or self.parked and not before and self._awaits_stop:
+        self.parked = not recording and drive is None and (speed is None or speed < PARKED_KMH)
+        before, self._stood_at = self.stands, self.clock() if self.parked and speed is not None else -inf
+        if active != self.where[2] or drive != self.drive or self.stands and not before and self._awaits_stop:
             self._wake.set()  # A recording closed (or started), or the car stopped: look for it now.
         self.drive = drive
         self.where = folder, device, active
         self.held = held
         self._located.set()
+
+    @property
+    def stands(self):
+        """The car is known to stand, and nothing is recorded."""
+        return self.clock() - self._stood_at < STANDS_S
+
+    def hurry(self, quick):
+        """UI thread: his choice that circuit runs go after a minute, or like all others."""
+        self.quick, self.changed = quick, True
+        self._wake.set()
 
     @property
     def interrupted(self):
@@ -386,6 +401,7 @@ class AutoSender:
                 raise InterruptedError
             self._stop.set()  # Never finish an upload in the previous format.
             self.choice, self.visibility, self.changed = choice, visibility, True
+            self.quick = True  # The confirmation says so.
             self.files.restart()
             self.state, self.reason = 'idle', ''
             self.skipped.clear()
@@ -401,7 +417,7 @@ class AutoSender:
             self.result, self.rushing = ('', False), False
 
     def _off(self):
-        self.choice, self.visibility, self.changed = 'off', 'private', True
+        self.choice, self.visibility, self.quick, self.changed = 'off', 'private', False, True
 
     def _run(self):
         _lower_priority()
@@ -502,12 +518,12 @@ class AutoSender:
         if not rush and (drive := self.drive):
             # Files of the recording that is not over (split, or before a restart) wait for its end.
             queue = [run for run in queue if drive_id(run[0]) != drive]
-        now, wall = self.clock(), self.wall()
+        now = self.clock()
         # A sync counts every run closed by now as past its grace period.
         self._seen = {path: now - self.grace if rush else self._seen.get(path, now) for path, _, _ in queue}
         later = [self._later.get(path, now) - now for path, _, _ in queue]
         self._awaits_stop, graces = False, set()
-        waits = [max(self._wait(path, now, wall, graces), left) for (path, _, _), left in zip(queue, later)]
+        waits = [max(self._wait(path, graces), left) for (path, _, _), left in zip(queue, later)]
         queue = [run for run, wait in zip(queue, waits) if wait <= 0]
         self.minutes = '〜'.join(str(grace // 60) for grace in sorted(graces))
         self.seldom = sum(left > 0 for left in later)
@@ -606,17 +622,17 @@ class AutoSender:
             pass
         return max(PERIOD, self.device.retry_at - monotonic())
 
-    def _wait(self, path, now, wall, graces):
+    def _wait(self, path, graces):
         """Seconds left of the run's grace period: from its .closed mark, at the latest from when this
         app run first saw it (or a sync passed it). `graces`: the period of each that still waits."""
-        passed, grace = now - self._seen[path], self.grace
+        passed, grace = self.clock() - self._seen[path], self.grace
         try:
-            passed = max(passed, wall - os.stat(path.with_suffix('.closed'), follow_symlinks=False).st_mtime)
+            passed = max(passed, self.wall() - os.stat(path.with_suffix('.closed'), follow_symlinks=False).st_mtime)
         except OSError:
             pass
-        if passed < grace and ended_in(path) == 'circuit':
-            self._awaits_stop = True  # Before the look at `parked`: the UI sets that first and then looks here.
-            if self.parked:
+        if passed < grace and self.quick and ended_in(path) == 'circuit':
+            self._awaits_stop = True  # Before the look at `stands`: the UI sets that first and then looks here.
+            if self.stands:
                 grace = min(grace, CIRCUIT_GRACE)
         if passed < grace:
             graces.add(grace)
@@ -728,9 +744,9 @@ class AutoSender:
         return sorted(found, key=lambda run: (self._drops.get(run[0], 0) // RUN_ATTEMPTS, run[0].name))
 
     def _eligible(self, path):
-        """Re-checked right before preparing and sending: the owner may have acted meanwhile."""
+        """Re-checked right before preparing and sending: the owner may have acted meanwhile, or driven off."""
         return (path not in (self.held, self.where[2]) and not auto_excluded(path)
-                and not os.path.lexists(path.with_suffix('.web.jsonl')))
+                and not os.path.lexists(path.with_suffix('.web.jsonl')) and self._wait(path, set()) <= 0)
 
     def _upload(self, key, target, folder, device, path, choice, stop):
         pace = _Pace(stop)

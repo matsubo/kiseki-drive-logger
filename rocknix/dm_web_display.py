@@ -268,8 +268,10 @@ def _auto(d, panel):
     else:
         d.text(320, 362, '形式は今後の自動送信すべてに適用。受領済みの走行は', 'note', T.warn, 'center')
         d.text(320, 386, '手動の「詳細で送り直す」でだけ増やせます。', 'note', T.warn, 'center')
-    hint = panel.message or ('有効にするには先に「連携先の確認」で連携。オフはいつでも可。' if not panel.linked
-                             else 'A で連携先と送る内容を確認します。')
+    hint = panel.message or ('有効にするには先に「連携先の確認」で連携。オフはいつでも可。' if not panel.linked else
+                             'A で連携先と送る内容を確認します。' if not panel.auto.on else
+                             'サーキットの走行は、停車中なら終了 1 分後に送信。Y で 10 分後に戻せます' if panel.auto.quick else
+                             'サーキットの走行も終了 10 分後に送信。Y で 1 分後にできます')
     d.text(320, 416, hint, 'note', T.warn if panel.message else T.muted, 'center')
 
 
@@ -285,8 +287,8 @@ def _auto_confirm(d, panel, center):
     if panel.files_said:
         lines.append(('記録ファイルもそのまま Web に保存します（見られるのは本人だけ）', T.warn))
     center(233, f'{LABELS[choice]}  /  {SEEN_BY[panel.visibility]}', 'jp', T.accent if panel.visibility == 'private' else T.warn)
-    lines.append((f'両カードの未送信 {panel.auto_count} 件と今後の走行を、終了 {GRACE // 60} 分後'
-                  f'（サーキット {CIRCUIT_GRACE // 60} 分後）に送信', T.text))
+    lines.append((f'両カードの未送信 {panel.auto_count} 件と今後の走行：終了 {GRACE // 60} 分'
+                  f'（サーキット {CIRCUIT_GRACE // 60} 分）後に送信', T.text))
     if choice != 'summary' and panel.device.supports_v2:  # The hints go with glt.device-recording/2.
         lines.append((_hints_note(choice in ('position', 'full')), T.accent))
     by_hand = '受領済みの走行は手動の「詳細で送り直す」でだけ増やせます'
@@ -504,7 +506,7 @@ def draw(d, panel, tabs=None):
         keys = [('A', '戻る')]
     elif state == 'auto':
         _auto(d, panel)
-        keys = [('B', '戻る'), ('↑↓', '選択'), ('X', '記録ファイル'),
+        keys = [('B', '戻る'), ('↑↓', '選択'), ('X', '記録ファイル'), *([('Y', 'サーキット')] if panel.auto.on else []),
                 ('A', '停止する' if panel.auto_cursor == 0 else '確認へ')]
     elif state == 'exclude':
         _private(d, panel.session.name, 140, 'label', T.muted)
@@ -514,7 +516,8 @@ def draw(d, panel, tabs=None):
         on = panel.auto.on
         center(236, f'自動送信  {LABELS[panel.auto.choice]}' if on else '自動送信  オフ', 'note',
                T.text if on else T.muted)
-        center(276, f'自動送信は記録の終了から {GRACE // 60} 分（サーキットは {CIRCUIT_GRACE // 60} 分）待ってから送ります。', 'note')
+        sooner = f'（サーキットは {CIRCUIT_GRACE // 60} 分）' if panel.auto.quick else ''
+        center(276, f'自動送信は記録の終了から {GRACE // 60} 分{sooner}待ってから送ります。', 'note')
         center(304, '別の形式で送るなら、その前に B で戻り A から手動で送信。', 'note')
         center(342, '受領後に増やすには手動の「詳細で送り直す」。', 'note', T.warn)
         center(380, '「自動送信しない」は手動の送信には影響しません。', 'note', T.muted)

@@ -10,7 +10,7 @@ from uuid import uuid4
 from dm_sessions import CONFIRM_DELAY
 from dm_web_api import Target
 from dm_web_auto import MAPLESS_NOTE
-from drive_mode_ui import HISTORY
+from drive_mode_ui import HISTORY, SETTINGS
 from test_navigation import Buttons
 from test_web_auto import HEADER, ROWS
 
@@ -113,6 +113,57 @@ class ChoiceTests(Buttons):
                          {'position': True}):
             self.ui.config.write_text(json.dumps({'web_manual': nonsense}))
             self.assertIsNone(self.open().web.manual)
+
+    def test_erasing_the_link_forgets_how_he_last_sent(self):
+        self.options()
+        self.press('RIGHT', 'X', 'Y')
+        self.through()
+        self.assertIn('web_manual', json.loads(self.ui.config.read_text()))
+        self.ui._enter(SETTINGS, self.ui._settings_panel('web'))
+        panel = self.ui.web
+        self.press('X')
+        self.assertEqual(panel.screen, 'reset')
+        panel.confirm_at = -CONFIRM_DELAY
+        self.press('Y')
+        self.finish()
+        self.assertFalse(panel.linked)
+        self.assertNotIn('web_manual', json.loads(self.ui.config.read_text()))
+        for ui in (self.ui, self.open()):
+            self.ui = ui
+            ui.history.folder = ui.hub.log.folder = self.logs
+            self.assertEqual(self.options(), (True, False, False))  # Linked anew.
+            self.press('RIGHT')
+            self.assertEqual(self.chosen, (False, False, False))
+            ui.web.close()
+
+    def test_the_minute_for_circuit_runs_is_his_choice_where_he_agreed_to_ten(self):
+        self.ui.config.write_text(json.dumps({'web_auto': 'full'}))  # As an older version leaves it.
+        ui = self.ui = self.open()
+        self.assertEqual((ui.auto.choice, ui.auto.quick), ('full', False))
+        ui._enter(SETTINGS, ui._settings_panel('web'))
+        ui.web.linked = True
+        ui.web.select('auto')
+        self.press('A')
+        ui.web.linked = True
+        ten = 'サーキットの走行も終了 10 分後に送信。Y で 1 分後にできます'
+        one = 'サーキットの走行は、停車中なら終了 1 分後に送信。Y で 10 分後に戻せます'
+        self.assertIn(ten, self.drawn())
+        self.press('Y')
+        ui._auto_sync()
+        self.assertTrue(ui.auto.quick)
+        self.assertIn(one, self.drawn())
+        kept = ui.config.read_text()
+        self.press('Y')
+        ui._auto_sync()
+        self.assertIn(ten, self.drawn())
+        self.assertNotIn('web_auto_circuit', json.loads(ui.config.read_text()))
+        ui.auto.disable()
+        self.press('Y')  # Nothing is sent by itself: nothing to choose.
+        self.assertFalse(ui.auto.quick)
+        self.assertFalse(any('サーキットの走行' in text for text in self.drawn()))
+        for text, quick in ((kept, True), (json.dumps({'web_auto_circuit': True}), False)):  # The other is off.
+            ui.config.write_text(text)
+            self.assertEqual(self.open().auto.quick, quick)
 
     def test_a_stretch_of_gps_is_not_remembered_and_begins_with_nothing(self):
         self.ui.auto.choice = 'full'

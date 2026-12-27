@@ -705,6 +705,7 @@ class WebPanel:
                 'exclude', lambda stop, notices: ('exclude', exclude_auto(*args) or args[2])))
         elif screen == 'reset' and button == 'Y':
             self.credential = None
+            self.manual, self.changed = None, True  # Another account or owner may come next.
             if self.ghost is not None:
                 self.ghost.clear()
             folder, auto, device = self.folder, self.auto, self.device
@@ -1074,6 +1075,9 @@ class WebPanel:
         if button == 'X':
             self._files()
             return
+        if button == 'Y' and self.auto.on:
+            self.auto.hurry(not self.auto.quick)
+            self.message = ''  # What it is now stands there.
         if button != 'A':
             return
         choice, auto = FORMATS[self.auto_cursor], self.auto

@@ -776,7 +776,7 @@ def parked(w):
     panel.code, panel.deadline = 'SMPL-DRVR', clock.up + 286
     panel.qr, panel.screen = encode(f'{LINK_URI}?user_code={panel.code}'), 'code'
     w.shoot('web-link')
-    ui.auto.choice = 'full'
+    ui.auto.choice, ui.auto.quick = 'full', True
     panel._reset()
     linked(ui)
     panel.screen, panel.auto_cursor = 'auto', 4
