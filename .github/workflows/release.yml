@@ -14,10 +14,11 @@ on:
 permissions:
   contents: read
 
-# One after the other, never cut off.
+# One after the other, none cut off.
 concurrency:
   group: release
   cancel-in-progress: false
+  queue: max # None is dropped for a later one, least of all a way back.
 
 defaults:
   run:

@@ -8,13 +8,14 @@
     release.py told FILE           writes the description that is offered, for the pages; nothing if there is none
     release.py shown               waits until the site shows what `live` names; needs no key
 
-The site's own pull.py looks into the release `live` every two minutes. Environment: GH_REPO and GH_TOKEN for gh; for app, back and
+The site's own pull.py looks into the release `live` every two minutes. Environment: GH_REPO and GH_TOKEN for gh, GITHUB_SHA; for app, back and
 pages also UPDATE_KEY, the private key (PEM).
 """
 import argparse
 import base64
 from email.utils import parsedate_to_datetime
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import publish
@@ -40,11 +42,15 @@ def gh(*args):
 
 def assets(tag):
     """The names of the files of a release, None without such a release."""
-    done = subprocess.run(['gh', 'release', 'view', tag, '--json', 'assets'], capture_output=True, text=True)
+    done = subprocess.run(['gh', 'release', 'view', tag, '--json', 'assets,isDraft'], capture_output=True, text=True)
     if done.returncode:
         require('not found' in done.stderr, f'GitHub does not say what {tag} holds: {done.stderr.strip()}')
         return None
-    return {one['name'] for one in json.loads(done.stdout)['assets']}
+    found = json.loads(done.stdout)
+    if found['isDraft']:  # It was cut off while its files went up, and nobody can see it. It starts anew.
+        gh('delete', tag, '--yes')
+        return None
+    return {one['name'] for one in found['assets']}
 
 
 def held(tag, name):
@@ -54,11 +60,23 @@ def held(tag, name):
     return gh('download', tag, '--pattern', name, '--output', '-')
 
 
+def published(folder):
+    """What the site itself shows, if `live` has lost its app.json (gh deletes a file before it uploads the new one)."""
+    try:
+        text, signature = (get(f'v1/{name}')[0] for name in (STABLE, SIGNATURE))
+    except HTTPError as error:
+        with error:
+            require(error.code == 404, f'The site does not say what is out: {error}')
+        return None, None
+    dm_update.signed(folder, text, signature)
+    return text, f'v{json.loads(text)["version"]}'
+
+
 def offered(folder, name):
     """(signed text, release) that `live` names. The text has to be one of ours."""
     data = held('live', name)
     if data is None:
-        return None, None
+        return published(folder) if name == 'app.json' else (None, None)
     offer = json.loads(data)
     text = base64.b64decode(offer['signed'])
     dm_update.signed(folder, text, base64.b64decode(offer['signature']))
@@ -71,7 +89,9 @@ def offer(folder, name, text, signature, release, *files):
            'Not a version. The site fetches from here: signed, and replaced with every change.', '--target', os.environ['GITHUB_SHA'])
     path = folder / name
     path.write_text(json.dumps({'signed': base64.b64encode(text).decode(), 'signature': base64.b64encode(signature).decode(), 'release': release}))
-    gh('upload', 'live', *files, path, '--clobber')  # In this order; the last one names the others.
+    for group in (files, [path]):  # gh sends the files of one call side by side. What names the others goes after them.
+        if group:
+            gh('upload', 'live', *group, '--clobber')
 
 
 def package_of(text, release):
@@ -125,9 +145,17 @@ def back(version, key, folder):
 
 def pages(archive, key, folder):
     """Its text says what it is: `format` is no number, so that no handheld and no part of pull.py takes it for a version of the app."""
+    newest = subprocess.run(['gh', 'api', f'repos/{os.environ["GH_REPO"]}/commits/main', '--jq', '.sha'], check=True, capture_output=True, text=True).stdout.strip()
+    if newest != os.environ['GITHUB_SHA']:  # An old run that somebody started again. The number would make its pages the newest.
+        print('Not offered: main has moved on, and the run of its newest commit offers its pages')
+        return
     (before, _), (now, _) = offered(folder, 'pages.json'), offered(folder, 'app.json')
     digest, before = publish.sha256(archive), before and json.loads(before)
+    named = folder / f'{digest}.tar.gz'
+    shutil.copyfile(archive, named)
     if before and before['sha256'] == digest:
+        if named.name not in assets('live'):  # It did not get there the last time.
+            gh('upload', 'live', named, '--clobber')
         print('These pages are offered already')
         return
     number = max(int(time.time()), before['number'] + 1 if before else 0)
@@ -137,20 +165,20 @@ def pages(archive, key, folder):
     plain.write_bytes(text)
     subprocess.run([publish.openssl(), 'pkeyutl', '-sign', '-inkey', key, '-rawin', '-in', plain, '-out', signature], check=True)
     dm_update.signed(folder, text, signature.read_bytes())
-    named = folder / f'{digest}.tar.gz'
-    shutil.copyfile(archive, named)
     offer(folder, 'pages.json', text, signature.read_bytes(), 'live', named)
     for name in assets('live') - {'app.json', 'pages.json', named.name, before and f'{before["sha256"]}.tar.gz'}:
         gh('delete-asset', 'live', name, '--yes')
     print(f'New pages are offered, number {number}')
 
 
+def get(name):
+    """(what the site shows there, its date)"""
+    with urlopen(Request(SITE + name, headers={'User-Agent': 'kiseki-linux'}), timeout=30) as reply:
+        return reply.read(), int(parsedate_to_datetime(reply.headers['Last-Modified']).timestamp())
+
+
 def shown(folder):
     """Until the site shows all that is offered: the description to the letter, the pages by their date, which is their number."""
-    def get(name):
-        with urlopen(Request(SITE + name, headers={'User-Agent': 'kiseki-linux'}), timeout=30) as reply:
-            return reply.read(), int(parsedate_to_datetime(reply.headers['Last-Modified']).timestamp())
-
     (text, _), (new, _) = offered(folder, 'app.json'), offered(folder, 'pages.json')
     end = time.monotonic() + SHOWN
     while True:
@@ -159,7 +187,7 @@ def shown(folder):
             require(not new or get('')[1] >= json.loads(new)['number'], 'The site does not show the pages that are offered')
             print('The site shows all of it')
             return
-        except (OSError, ValueError):
+        except (OSError, HTTPException, ValueError, TypeError):
             if time.monotonic() > end:
                 raise
         time.sleep(10)

@@ -10,12 +10,14 @@ being away too, leaves everything as it is. It needs no login, and nothing of wh
 
     /data/www/v1       what handhelds read. Files first, seen from outside; then the description, its signature before it
     /data/pages/<SHA-256>, now   the pages, unpacked, and the link to those that are shown
-    /data/pages.number  the highest number of pages that was ever tried. /data/pulled: when all went well last
+    /data/pages.number  the highest number of pages that was ever tried. /data/pages.seen: which were seen from outside
+    /data/pulled       when all went well last
     /data/stop         made by hand (touch): nothing is brought until it is gone
 """
 import base64
 from email.utils import parsedate_to_datetime
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -53,15 +55,18 @@ def ask(url, method='GET', **headers):
     return urlopen(Request(url, method=method, headers={'User-Agent': 'kiseki-pull', **headers}), timeout=30)
 
 
-def put(path, data):
-    """Whole or not at all, also when the power goes."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f'.{path.name}')
-    with temporary.open('wb') as out:
-        out.write(data)
-        out.flush()
-        os.fsync(out.fileno())
-    temporary.replace(path)
+def put(*files):
+    """Each (path, data) whole or not at all, also when the power goes. All of them are on the disk before the first gets its name."""
+    ready = []
+    for path, data in files:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        ready.append((path.with_name(f'.{path.name}'), path))
+        with ready[-1][0].open('wb') as out:
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+    for temporary, path in ready:
+        temporary.replace(path)
 
 
 def read(path):
@@ -96,16 +101,18 @@ def fetch(address, path, size=None):
         temporary.unlink(missing_ok=True)
 
 
-def signed(name):
-    """What is offered under this name: (the signed text, its signature, the release that holds its files), or None."""
+def signed(name, before):
+    """What is offered under this name: (the signed text, its signature, the release that holds its files). None if nothing ever was;
+    once there was something (`before`), nothing is a fault."""
     try:
         with ask(f'{FROM}live/{name}') as reply:
             data = reply.read(LONGEST + 1)
     except HTTPError as error:
         with error:
-            if error.code == 404:  # Nothing yet, or just being replaced.
-                return None
-            raise
+            if error.code != 404:
+                raise
+        require(not before, f'{name} is gone from GitHub')  # For a moment while it is replaced. Or for good.
+        return None
     require(len(data) <= LONGEST, f'{name} is too long')
     offer = json.loads(data)
     text, signature = (base64.b64decode(offer[part], validate=True) for part in ('signed', 'signature'))
@@ -127,8 +134,8 @@ def seen(what, check):
             if check():
                 return
             why = 'something else'
-        except OSError as error:
-            why = str(error)
+        except (OSError, HTTPException, ValueError, TypeError) as error:
+            why = f'{type(error).__name__}: {error}'
         require(time.monotonic() < end, f'{what} is not to be seen from outside: {why}')
         time.sleep(5)
 
@@ -146,14 +153,14 @@ def number_now():
 
 def app():
     """A new version, or an old one offered again under a higher number."""
-    offer = signed('app.json')
+    v1 = DATA / 'www/v1'
+    offer = signed('app.json', read(v1 / 'stable.json'))
     if not offer:
         return
     text, signature, release = offer
-    v1 = DATA / 'www/v1'
     if text == read(v1 / 'stable.json'):
         if signature != read(v1 / 'stable.json.sig'):
-            put(v1 / 'stable.json.sig', signature)
+            put((v1 / 'stable.json.sig', signature))
         return
     told = json.loads(text)
     require(told['format'] == 1 and type(told['serial']) is int, 'app.json describes no version of the app')
@@ -178,8 +185,7 @@ def app():
         fetch(release, files / name, size)
         seen(f'/v1/files/{name}', lambda name=name, size=size: in_parts(f'v1/files/{name}', size))
     # Whoever sees the description can get all of it by now. So it never has to be taken back, which would show handhelds a lower number.
-    put(v1 / 'stable.json.sig', signature)
-    put(v1 / 'stable.json', text)
+    put((v1 / 'stable.json.sig', signature), (v1 / 'stable.json', text))
     print(f'{told["version"]} is out, as number {told["serial"]}', flush=True)
 
     def description():
@@ -220,8 +226,9 @@ def show(name):
     link.replace(DATA / 'pages/now')
 
 
-def looks_right(folder, number):
-    """Each page is there, and new. Its words are not compared: what stands before the server may add to a page. The plain texts are."""
+def looks_right(folder):
+    """Each page is there, and has the date of these. Its words are not compared: what stands before the server may add to a page. The plain texts are."""
+    number = int((folder / 'index.html').stat().st_mtime)
     for path in sorted(folder.rglob('*')):
         name = path.relative_to(folder).as_posix()
         if name == '404.html' or path.suffix not in ('.html', '.md', '.txt', '.xml'):
@@ -241,18 +248,22 @@ def looks_right(folder, number):
 
 
 def pages():
-    offer = signed('pages.json')
+    home = DATA / 'pages'
+    before = os.readlink(home / 'now') if (home / 'now').is_symlink() else None
+    offer = signed('pages.json', before)
     if not offer:
         return
     told = json.loads(offer[0])
     require(told['format'] == 'pages' and type(told['number']) is int and re.fullmatch('[0-9a-f]{64}', told['sha256']),
             'pages.json describes no pages')
-    home, digest, number = DATA / 'pages', told['sha256'], told['number']
-    before = os.readlink(home / 'now') if (home / 'now').is_symlink() else None
+    digest, number, seen_file = told['sha256'], told['number'], DATA / 'pages.seen'
     tried = int(read(DATA / 'pages.number') or 0)
     if before == digest:
-        if number > tried:  # The same again. Or it was cut off right after they were shown.
-            put(DATA / 'pages.number', str(number).encode())
+        if number > tried:
+            put((DATA / 'pages.number', str(number).encode()))
+        if read(seen_file) != digest.encode():  # The first ones of all, or it was cut off while it looked: there was no way back.
+            seen('What is shown', lambda: looks_right(home / digest))
+            put((seen_file, digest.encode()))
         return
     require(number > tried, f'pages.json: number {number} did not show, or is lower than what was')
     if told['app'] > number_now():
@@ -269,10 +280,11 @@ def pages():
         archive.unlink()
         shutil.rmtree(new, ignore_errors=True)
     show(digest)
-    put(DATA / 'pages.number', str(number).encode())
     try:
-        seen('The new pages', lambda: looks_right(home / digest, number))
-    except Refused:
+        put((DATA / 'pages.number', str(number).encode()))
+        seen('What is new', lambda: looks_right(home / digest))
+        put((seen_file, digest.encode()))
+    except Exception:
         if before:
             show(before)
         raise
@@ -285,14 +297,15 @@ def pages():
 def look():
     """Each by itself: pages that fail hold up no version, nor the other way round. What is wrong, or nothing."""
     wrong = []
-    for bring in (app, pages):
+
+    def well():
+        if not wrong:
+            put((DATA / 'pulled', str(int(time.time())).encode()))
+    for bring in (app, pages, well):
         try:
             bring()
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, tarfile.TarError, zipfile.BadZipFile, EOFError,
-                subprocess.SubprocessError) as error:
+        except Exception as error:  # noqa: BLE001 - whatever GitHub, the disk or the network come up with, the next look comes.
             wrong.append(f'{bring.__name__}: {type(error).__name__}: {error}')
-    if not wrong:
-        put(DATA / 'pulled', str(int(time.time())).encode())
     return wrong
 
 

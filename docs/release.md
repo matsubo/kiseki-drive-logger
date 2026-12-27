@@ -8,7 +8,7 @@
 2. If `VERSION` is higher than the one that is offered, it signs the description of the version and makes the GitHub release `vX.Y.Z`: the ZIP, the runtime, the source of its LGPL parts, and the signed description ([`release.py`](../deploy/rocknix/release.py)).
 3. It builds the pages, packs them, and signs their number and SHA-256. The number is the time of signing.
 4. The GitHub release `live` is not a version. It holds two small files that name what the site is to show: `app.json` and `pages.json`, each a signed text with its signature.
-5. Beside the web server runs [`pull.py`](../deploy/site/pull.py). Every two minutes it looks into `live`, and takes only what one of the two public keys has signed and what has a higher number than before. Files go first and are looked at from outside; then the description. New pages are unpacked into a folder of their own, and a link switches to them. If they do not show from outside, it switches back.
+5. Beside the web server runs [`pull.py`](../deploy/site/pull.py). Every two minutes it looks into `live`, and takes only what one of the two public keys has signed and what has a higher number than before. Files go first and are looked at from outside; then the description. New pages are unpacked into a folder of their own, and a link switches to them. If they do not show from outside, it switches back. If that goes on for a day, or `live` is gone, an alarm of the cluster says so.
 6. The last job waits until the site shows all of it. If it is red, the site did not fetch: what was out before is still out.
 
 If GitHub is away, the site goes on with what it has. The server holds no login and no key, and runs nothing that it fetches.
@@ -24,6 +24,7 @@ If GitHub is away, the site goes on with what it has. The server holds no login 
 | See how it went | `gh run list --workflow release.yml` |
 
 - A version that was taken back cannot come again. Mend it and raise the number.
+- Only the run of the newest commit of `main` offers pages. An old run that is started again does not bring its pages back.
 - The oldest version to go back to is the oldest one with a release in this repository.
 - `v1/files/` on the site only grows. Every file there is named by its SHA-256 and never changes.
 - Raising pygame-ce in the runtime changes `deploy/rocknix/sources.json` too.

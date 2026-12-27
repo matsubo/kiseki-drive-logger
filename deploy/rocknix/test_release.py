@@ -3,6 +3,7 @@
 with its own nginx.conf."""
 import base64
 from functools import partial
+from http.client import IncompleteRead
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
@@ -15,7 +16,7 @@ import tarfile
 from threading import Thread
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -30,20 +31,27 @@ IMAGE = 'nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a
 GH = f'''#!{sys.executable}
 import json, os, shutil, sys
 from pathlib import Path
+if sys.argv[1] == 'api':
+    sys.exit(print(os.environ['NEWEST']))
 what, tag, *rest = sys.argv[2:]
 home, names = Path(os.environ['GITHUB_FOLDER']), [one for one in rest if one.startswith('/')]
 if what != 'create' and not (home / tag).is_dir():
     sys.exit('release not found')
 if what == 'view':
-    print(json.dumps({{'assets': [{{'name': one.name}} for one in (home / tag).iterdir()]}}))
+    found = {{one.name for one in (home / tag).iterdir()}}
+    print(json.dumps({{'isDraft': '.draft' in found, 'assets': [{{'name': one}} for one in found - {{'.draft'}}]}}))
+elif what == 'delete':
+    shutil.rmtree(home / tag)
 elif what == 'download':
     sys.stdout.buffer.write((home / tag / rest[1]).read_bytes())
 elif what == 'delete-asset':
     (home / tag / rest[0]).unlink()
 else:
     (home / tag).mkdir(exist_ok=what == 'upload')
-    for name in names:
+    lost = [name for name in names if os.environ.get('LOST') and name.endswith(os.environ['LOST'])]
+    for name in {{*names}} - {{*lost}}:  # Side by side: one that fails stops no other.
         shutil.copy(name, home / tag)
+    sys.exit(bool(lost))
 '''
 
 
@@ -116,18 +124,18 @@ class Offering(Tree):
         except OSError:
             return None, b''
 
-    def release(self, *args, wrong=None):
+    def release(self, *args, wrong=None, **env):
         done = subprocess.run([sys.executable, '-B', self.repo / 'deploy/rocknix/release.py', *args], capture_output=True, text=True, env={
-            **os.environ, 'PATH': self.path, 'GITHUB_FOLDER': str(self.github), 'GITHUB_SHA': 'main', 'SITE': self.site, 'SHOWN': '0',
-            'UPDATE_KEY': self.keys[0].read_text()})
+            **os.environ, 'PATH': self.path, 'GITHUB_FOLDER': str(self.github), 'GITHUB_SHA': 'tip', 'NEWEST': 'tip', 'GH_REPO': 'some/one', 'SITE': self.site,
+            'SHOWN': '0', 'UPDATE_KEY': self.keys[0].read_text(), **env})
         self.assertEqual(done.returncode, 1 if wrong else 0, done.stderr)
         self.assertIn(wrong or '', done.stderr)
         return done.stdout
 
-    def pages(self, word, data=None):
+    def pages(self, word, data=None, **how):
         archive = self.root / 'pages.tar.gz'
         archive.write_bytes(data or packed(site(word)))
-        self.release('pages', archive)
+        return self.release('pages', archive, **how)
 
     def pull(self, *wrong):
         """One look. `wrong`: a word of each thing that fails."""
@@ -208,7 +216,9 @@ class Offering(Tree):
         offer(app=b'', pages=b'x' * (pull.LONGEST + 1))
         still('JSON', 'too long')
         (self.github / 'live').rename(self.github / 'gone')
-        still()
+        (self.data / 'pulled').unlink()
+        still('gone from GitHub', 'gone from GitHub')  # Made private, renamed, deleted: a day of it raises the alarm.
+        self.assertFalse((self.data / 'pulled').exists())
         (self.github / 'gone').rename(self.github / 'live')
         offer()
         for name in new:
@@ -244,6 +254,82 @@ class Offering(Tree):
         self.pull()
         self.assertEqual(self.get('')[1], site('four')['index.html'])
         self.assertEqual(len(list((self.data / 'pages').iterdir())), 3)  # These, the ones before, and the link.
+
+    def test_an_outside_that_answers_strangely_is_no_yes(self):
+        self.pages('one')
+        real = pull.ask
+
+        def odd(what):
+            def ask(url, *args, **headers):
+                reply = real(url, *args, **headers)
+                if url.startswith(self.site):
+                    if what == 'no date':
+                        del reply.headers['Last-Modified']
+                    else:
+                        reply.read = Mock(side_effect=IncompleteRead(b''))
+                return reply
+            return patch.object(pull, 'ask', ask)
+        for what in ('no date', 'cut'):
+            with odd(what):  # The first pages of all: there is nothing to go back to, and nobody says that all is well.
+                self.pull('not to be seen')
+                self.pull('not to be seen')
+            self.assertFalse((self.data / 'pulled').exists())
+        self.pull()
+        for number, what in enumerate(('no date', 'cut')):
+            self.pages(f'new {number}')
+            with odd(what):
+                self.pull('not to be seen')
+            self.assertEqual(self.get('')[1], site('one')['index.html'])
+            self.pull('did not show')
+
+    @unittest.skipUnless(os.path.isdir('/proc/self'), 'finds the file that is written in /proc')
+    def test_a_full_disk_leaves_a_pair_that_fits_and_the_loop_alive(self):
+        self.release('app', self.build('1.0.0'), self.image)
+        self.pull()
+        before = self.live
+        self.release('app', self.build('1.0.1'), self.image)
+        real, full = os.fsync, []
+
+        def fsync(fd):
+            name = os.readlink(f'/proc/self/fd/{fd}')
+            if name.endswith(full[0]):
+                raise OSError(28, 'No space left on device')
+            real(fd)
+        with patch.object(pull.os, 'fsync', fsync):
+            for name in ('.stable.json', '.stable.json.sig'):
+                full[:] = [name]
+                self.pull('No space')
+                self.assertEqual(self.live, before)  # It checks the signature.
+            full[:] = ['.pulled']
+            self.pull('No space')
+        self.assertEqual(self.live[0], '1.0.1')
+
+    def test_what_was_cut_off_at_github_is_mended_by_another_run(self):
+        first = self.build('1.0.0')
+        (self.github / 'v1.0.0').mkdir()
+        (self.github / 'v1.0.0/.draft').touch()  # A release whose files were still going up.
+        self.release('app', first, self.image)
+        self.assertFalse((self.github / 'v1.0.0/.draft').exists())
+        self.pages('one', wrong='CalledProcessError', LOST='.tar.gz')
+        self.assertEqual({path.name for path in (self.github / 'live').iterdir()}, {'app.json'})  # Nothing names what is not there.
+        self.pages('one')
+        self.pull()
+        self.pages('two')
+        archive, = (path for path in (self.github / 'live').glob('*.tar.gz') if path.name[:64] not in {one.name for one in (self.data / 'pages').iterdir()})
+        archive.unlink()
+        self.pull('404')
+        self.pages('two')
+        self.pull()
+        self.assertEqual(self.get('')[1], site('two')['index.html'])
+        self.assertIn('main has moved on', self.pages('one', NEWEST='another'))  # An old run, started again.
+        self.pull()
+        self.assertEqual(self.get('')[1], site('two')['index.html'])
+        (self.github / 'live/app.json').unlink()  # Deleted, and the new one never came.
+        self.pull('gone from GitHub')
+        self.release('app', self.build('0.9.9'), self.image, wrong='has to be higher')  # The site itself says what is out.
+        self.release('back', '1.0.0')
+        self.pull()
+        self.assertEqual(self.live[:2], ('1.0.0', 100000001))
 
     def test_archives_that_reach_out_or_are_too_much(self):
         self.pages('one')
