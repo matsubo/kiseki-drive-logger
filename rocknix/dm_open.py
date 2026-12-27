@@ -67,6 +67,9 @@ class OpenSession:
         self._boot, self._lock = boot(), Lock()
         self._last = self._utc = None  # The last sample, or the pause: _elapsed(), and true time (UTC) if known.
         self.seconds = 0.0  # For how long rows were written, over the runs of the app.
+        # How far it went (m), None if that is not known: in the runs of the app before this one, and with this one, as
+        # the UI last said.
+        self.before = self.metres = 0
         self._counted = None
         self.failed = False  # The note could not be written, or not removed.
         self._saved_at, self._dated, self._thread = 0.0, False, None
@@ -101,6 +104,7 @@ class OpenSession:
             self.end()
             return 'old'
         self.id, self.seconds = session, max(0.0, _number(note.get('recorded')) or 0.0)
+        self.before = self.metres = _number(note.get('metres'))
         self.paused = note.get('paused') is True  # Up to 0.8.4 it is not known: those go on.
         if same:
             self._last, self._utc = last, utc
@@ -117,6 +121,7 @@ class OpenSession:
         """He starts a recording, or it goes on as another session: `id` anew. save() keeps it."""
         self.id, self.doubt, self.paused = uuid4().hex, None, False
         self.seconds, self._last, self._utc = 0.0, _elapsed(), utc
+        self.before = self.metres = 0
         return self.id
 
     def end(self):
@@ -204,7 +209,7 @@ class OpenSession:
             self._saved_at, self._dated = _elapsed(), self._utc is not None
             before, since = self.doubt or (None, None)
             note = {'session': session, 'boot': self._boot, 'elapsed': self._last, 'utc': self._utc,
-                    'wall': time.time() - (_elapsed() - self._last), 'recorded': round(self.seconds, 1),
+                    'wall': time.time() - (_elapsed() - self._last), 'recorded': round(self.seconds, 1), 'metres': self.metres,
                     'before': before, 'since': since} | ({'paused': True} if self.paused else {})
             temporary = self.file.with_suffix('.tmp')
             try:

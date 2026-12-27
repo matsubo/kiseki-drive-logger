@@ -494,10 +494,10 @@ class RestartTests(PauseCase):
         self.assertEqual((app.ui.phase, app.ui.open.id), ('recording', 'c' * 32))
         app.pause()
         note = json.loads(self.note.read_text())
-        self.assertEqual(note.keys(), old.keys() | {'paused'})  # And they read this one: it is `old` with one more.
+        self.assertEqual(note.keys(), old.keys() | {'metres', 'paused'})  # And they read this one: it is `old` with two more.
         self.assertEqual((note['elapsed'], note['recorded']), (self.world.uptime, 600.0))
         app.pause()
-        self.assertEqual(json.loads(self.note.read_text()).keys(), old.keys())
+        self.assertEqual(json.loads(self.note.read_text()).keys(), old.keys() | {'metres'})
 
     def test_killed_at_any_moment_it_comes_back_as_it_was(self):
         from test_open import ProcessTests

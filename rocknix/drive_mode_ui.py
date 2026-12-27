@@ -27,7 +27,7 @@ from pygame._sdl2 import controller
 from glt.display_idle import Inhibitor
 from dm_card import CardWatch, DiskLight
 import dm_fault
-from dm_core import HERE, H, W, UNIT_CHOICES, T, Icon, conv_temp
+from dm_core import HERE, H, W, UNIT_CHOICES, T, Icon, conv_temp, fmt_drive
 from dm_display import LIST_ROWS, Display
 from dm_drag import DragMeter
 from dm_imu import CAPTURE_S, STOPS, AutoZero, Capture, Leveling
@@ -649,11 +649,12 @@ class DriveModeUI:
             elif not writing and not opened.paused:  # The recorder had given up.
                 self.tell('記録を続けています', '新しいファイルに書いています', T.ok, sound='beep')
         else:
+            driven = self._driven() if going_on else ''
             if not enabled:
                 opened.end()  # First: cut off from here on, it is not taken up again.
             saved = self.hub.replace_log(folder, device, self.timer.course, enabled)
             if not enabled and going_on:
-                done = '保存しました' if folder is not None else 'カードを待つのをやめました'
+                done = driven + '保存しました' if folder is not None else 'カードを待つのをやめました'
                 self.tell('記録を終了しました', done if saved else '記録エラー・カードを確認', T.warn, sound='double')
         self.history.folder, self.history.device = folder, device
         self._coach_gate()
@@ -661,6 +662,20 @@ class DriveModeUI:
         if not saved:
             self.say('記録エラー・カードを確認')
         return saved
+
+    def _metres(self):
+        """How far the recording went, over the runs of the app, or None where that is not known."""
+        here = self.stats.metres(self.open.id)
+        return None if here is None or self.open.before is None else self.open.before + here
+
+    def _driven(self):
+        """How far and how long, for the end of a recording: '33.7 km・1時間4分　', or '' where that is not known."""
+        self._statistics(lambda: self.stats.update(self.hub.log, True))
+        metres = self._metres()
+        if not metres:
+            return ''
+        # Before a start of the app it is as last noted, up to a minute before that.
+        return ('約 ' if self.open.before else '') + fmt_drive(round(metres), self.open.seconds, self.units['speed']) + '　'
 
     def _next_heat(self):
         """The laps count anew. The day's best on this course stays, with DELTA against it, until X."""
@@ -1704,6 +1719,8 @@ class DriveModeUI:
         if self._waited and writing and (log.path or log.obd):
             self._waited = False
             self.tell('記録を続けています', 'カードが見つかりました', T.ok, 6, 'beep')
+        if look:
+            opened.metres = self._metres()
         utc = self.true_utc
         settled = opened.settle(utc)
         if settled == 'old':
@@ -1743,6 +1760,7 @@ class DriveModeUI:
         opened, log, paused = self.open, self.hub.log, self.open.paused
         driving = self._moved and log.last_at is not None
         opened.begin(utc)
+        opened.before = None  # How far it went since then is not known apart.
         session = opened.id
         if driving:
             self.hub.replace_log(log.folder, log.device, self.timer.course, True, session, paused)

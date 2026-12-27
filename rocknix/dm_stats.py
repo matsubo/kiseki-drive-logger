@@ -169,6 +169,11 @@ class _Live:
             return None
 
     @property
+    def sound(self):
+        """Its figures, or None unless its file holds exactly what was added up here: the card gave no trouble."""
+        return None if self.log.resumes or self.log.trouble else self.figures
+
+    @property
     def run(self):
         return Run.of(self.day, self.figures)
 
@@ -434,6 +439,8 @@ class Stats:
         self.unit = 'day'
         self.day = None  # A day of the period shown, or None for the one we are in.
         self._live = []  # _Live of each file not taken over by the Collector yet, oldest first
+        self._ended = []  # (recording, _Live.sound) of each file closed in this run of the app
+        self._broken = False  # forget_live
         self._closed = None  # (Found, period, its closed runs' totals, the oldest and the newest run's day)
         self._runs = None, {}  # (Found, its runs by path)
         self._view, self._key, self._at = None, None, 0.0
@@ -444,9 +451,9 @@ class Stats:
             self._add(*self.recorded.get())
         for live in self._live:
             if live.token is None and live.log is not log:
-                # Its file holds exactly what was added up here, unless the card gave trouble.
-                sound = not (live.log.resumes or live.log.trouble)
-                live.token = self.collector.settle(live.path, live.figures if sound else None)
+                found = live.sound
+                live.token = self.collector.settle(live.path, found)
+                self._ended.append((live.log.session, found))
         if self._live and self.collector.found is not None:
             settled = self.collector.found.settled
             self._live = [live for live in self._live if live.token is None or live.token > settled]
@@ -468,7 +475,7 @@ class Stats:
         """After an error in update(): the recording under way is added up from its files, once closed."""
         while not self.recorded.empty():
             self.recorded.get()
-        self._live = []
+        self._live, self._broken = [], True
         self._view = None
 
     def close(self):
@@ -479,6 +486,12 @@ class Stats:
     def open(self):
         self._view = None
         self.collector.look()
+
+    def metres(self, session):
+        """How far this recording went in this run of the app, over all its files, or None where that is not known."""
+        files = [found for one, found in self._ended if one == session]
+        files += [live.sound for live in self._live if live.token is None and live.log.session == session]
+        return None if self._broken or None in files else sum(found.distance_m or 0 for found in files)
 
     def run(self, path):
         """The figures of one recording, or None where there are none. Never reads a card."""
