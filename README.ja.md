@@ -26,7 +26,7 @@ Linux か macOS と [uv](https://docs.astral.sh/uv/) が要ります。本体も
 uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.py
 ```
 
-`--slow` を付けると、代わりに長いテストを動かします。フォント Noto Sans CJK が要ります。
+`--slow` を付けると、代わりに長いテストを動かします。フォント Noto Sans CJK が要ります（入っているか、`site/shots.py` を 1 回動かして受け取ったもの）。
 
 ## コードの歩き方
 

@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import pygame as pg
 
+import dm_core
 import dm_display
 import dm_web_display
 from glt import ui_sdl
@@ -20,6 +21,12 @@ from glt import ui_sdl
 SCREEN = pg.Rect(0, 0, 640, 480)
 # Narrowed to fit below this share of its width, a string no longer reads.
 SQUEEZE = .75
+
+
+def japanese():
+    """As setUpModule of what measures Japanese text: without the face it would measure empty boxes, and pass."""
+    if dm_core.japanese_face() is None:
+        raise AssertionError('Needs Noto Sans CJK: python tests/quick.py --slow says how to get it')
 
 
 def opened(test, ui):

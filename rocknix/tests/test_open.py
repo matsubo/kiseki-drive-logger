@@ -18,8 +18,11 @@ from dm_open import MAX_GAP_S, NOTE, OpenSession
 from dm_recovery import recover
 from dm_sessions import SessionBrowser, count_runs, unsent
 from drive_mode_ui import DRIVES, HISTORY, MODES, SETTINGS
-from layout import Texts
+from layout import Texts, japanese
 from open_drive import App, World
+
+
+setUpModule = japanese
 
 
 def refusing(error):

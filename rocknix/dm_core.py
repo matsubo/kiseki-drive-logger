@@ -87,6 +87,13 @@ def mix(a: Color, b: Color, t: float) -> Color:
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
+def japanese_face() -> Optional[str]:
+    """The file of ROCKNIX's Noto CJK, else a system face for desktop previews. None: there is no Japanese one."""
+    rocknix = Path("/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf")
+    face = rocknix if rocknix.exists() else next(Path("/System/Library/Fonts").glob("*角* W5.ttc"), None)
+    return str(face) if face else pygame.font.match_font("notosanscjkSC,notosanscjkJP,yugothic,hiraginosansgb")
+
+
 class Fonts:
     def __init__(self) -> None:
         def f(name: str, size: int) -> pygame.font.Font:
@@ -107,11 +114,7 @@ class Fonts:
             face.set_italic(True)
         self.symbol = f("mdi-subset.ttf", 24)
         self.icon = f("mdi-subset.ttf", 35)
-        # ROCKNIX ships Noto CJK. Use a system face for desktop previews.
-        jp = Path("/usr/share/fonts/truetype/noto-cjk/NotoSansCJKsc-Regular.otf")
-        if not jp.exists():
-            jp = next(Path("/System/Library/Fonts").glob("*角* W5.ttc"), None)
-        family = str(jp) if jp else pygame.font.match_font("notosanscjkJP,yugothic,hiraginosansgb") or str(FONT_DIR / "Barlow-Medium.ttf")
+        family = japanese_face() or str(FONT_DIR / "Barlow-Medium.ttf")
         self.jp, self.note, self.urgent, self.loud = [pygame.font.Font(family, n) for n in (21, 17, 96, 48)]
         # The Noto and Hiragino line boxes place their ink at different heights.
         self.offsets = {}

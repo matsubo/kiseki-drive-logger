@@ -19,10 +19,11 @@ from dm_display import _BAND_Y, _TINT, _inverted
 from dm_recording import COLUMNS, _elapsed
 from dm_version import NOTES
 from dm_sessions import Session
-from layout import opened
+from layout import japanese, opened
 from glt.ui_sdl import ACCENTS, AMBER, BAD, BLUE, INK, LIME, PAPER, Instruments
 
 
+setUpModule = japanese
 # Center of the record indicator: the top right corner of every screen.
 RECORD = (614, 22)
 VIOLET = ACCENTS['HISTORY']

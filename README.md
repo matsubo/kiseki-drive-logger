@@ -26,7 +26,7 @@ You need Linux or macOS and [uv](https://docs.astral.sh/uv/), but no handheld an
 uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.py
 ```
 
-`--slow` runs the long ones instead. They need the font Noto Sans CJK.
+`--slow` runs the long ones instead. They need the font Noto Sans CJK: installed, or as `site/shots.py` fetches it.
 
 ## Find your way in the code
 
