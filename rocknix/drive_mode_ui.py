@@ -156,6 +156,8 @@ CHORD_HISTORY = ('list', 'detail', 'advice')
 # A temperature warning starts at its threshold and ends only this far (°C) below it: oil wandering
 # 114↔115 °C must not flash the band on and off.
 HEAT_CLEAR_C = 2
+# It sounds as it starts, and again each time it is this much (°C) hotter.
+HEAT_STEP_C = 5
 # Recording on, but its position (or every input) gone this long (s): a band, and a chime once. Not
 # for a gap of a few seconds, nor before there was a position (or an input) unless already moving.
 LOSS_GRACE_S = 5
@@ -250,6 +252,9 @@ class DriveModeUI:
         self.units = {name: choices[0] for name, choices in UNIT_CHOICES.items()}
         self.warn = {'oil': VEHICLE.oil_warning_c, 'coolant': VEHICLE.coolant_warning_c}
         self.hot = set()  # Keys of self.warn now warning: see _heat.
+        self._heat_next = {}  # Key: the temperature at which its warning sounds next, until it is over.
+        self._heat_due = False  # A warning is to sound.
+        self.heat_sound = True  # 車両・表示: whether they do.
         self.no_oil = False  # The car said it has no oil temperature: nothing on screen names it. See _no_oil.
         # The recording's trouble while it lasts: 'nocard', 'error' or the writer's (writer_state),
         # 'position' or 'nothing'. See _watch.
@@ -434,7 +439,7 @@ class DriveModeUI:
                 value = warnings.get(key)
                 if isinstance(value, int) and 90 <= value <= maximum:
                     self.warn[key] = value
-        for key in ('camera_flash', 'camera_sound', 'fuel_data'):
+        for key in ('camera_flash', 'camera_sound', 'heat_sound', 'fuel_data'):
             if isinstance(saved.get(key), bool):
                 setattr(self, key, saved[key])
         gear = saved.get('gear')
@@ -500,7 +505,7 @@ class DriveModeUI:
     def _save(self, durable=False):
         """settings.json. durable: the file and its folder are synced (turning auto-send off)."""
         data = {'storage': 'TF1' if self.storage_index else 'TF2', 'units': self.units, 'warnings': self.warn,
-                'camera_flash': self.camera_flash, 'camera_sound': self.camera_sound,
+                'camera_flash': self.camera_flash, 'camera_sound': self.camera_sound, 'heat_sound': self.heat_sound,
                 'fuel_data': self.fuel_data,
                 'gear': {k: getattr(self.setup, k) for k in GEAR_FIELDS},
                 'routes': {k: c.id for k, c in self.course.items()}, 'web_auto': self.auto.choice,
@@ -1200,6 +1205,7 @@ class DriveModeUI:
                 *(() if self.no_oil else
                   (Item('oil', '油温の警告', f'{conv_temp(self.warn["oil"], u):.0f} {u}', True),)),
                 Item('coolant', '水温の警告', f'{conv_temp(self.warn["coolant"], u):.0f} {u}', True),
+                Item('heat_sound', '温度の警告音', 'オン' if self.heat_sound else 'オフ', True),
                 Item('camera_flash', 'オービス接近時の画面点滅', 'オン' if self.camera_flash else 'オフ', True),
                 Item('camera_sound', 'オービスの警告音', 'オン' if self.camera_sound else 'オフ', True),
                 Item('tire', 'タイヤ', s.tire, True),
@@ -1348,12 +1354,13 @@ class DriveModeUI:
             return
         elif key == 'camera_flash':
             self.camera_flash = not self.camera_flash
-        elif key == 'camera_sound':
-            self.camera_sound = not self.camera_sound
-            if self.camera_sound and not self.speaker.ready:
-                self.say('警告音を出せません')  # No sample beep to hear: say why.
-            elif self.camera_sound:
-                self.speaker.play('beep')  # At the system volume: set it now, not at the first camera.
+        elif key in ('camera_sound', 'heat_sound'):
+            on = not getattr(self, key)
+            setattr(self, key, on)
+            if on and not self.speaker.ready:
+                self.say('警告音を出せません')  # No sample to hear: say why.
+            elif on:  # At the system volume: set it now, not at the first warning.
+                self.speaker.play('beep' if key == 'camera_sound' else 'heat')
         elif key == 'tire':
             s.tire = VEHICLE.tires[(VEHICLE.tires.index(s.tire) + step) % len(VEHICLE.tires)]
         else:
@@ -1869,10 +1876,18 @@ class DriveModeUI:
     def _heat(self):
         """Start each temperature warning at its threshold, end it HEAT_CLEAR_C below (raw readings)."""
         for key, value in (('oil', self.tm.oil_c), ('coolant', self.tm.coolant_c)):
-            if value is not None and value >= self.warn[key]:
+            if value is None:
+                self.hot.discard(key)  # Not over: as hot when OBD is back, it says nothing new.
+            elif value >= self.warn[key]:
                 self.hot.add(key)
-            elif value is None or value <= self.warn[key] - HEAT_CLEAR_C:
+                due = self._heat_next.setdefault(key, self.warn[key])
+                if value >= due:
+                    self._heat_next[key] = due + HEAT_STEP_C * ((value - due) // HEAT_STEP_C + 1)
+                    self._heat_due = self.heat_sound
+            elif value <= self.warn[key] - HEAT_CLEAR_C:
                 self.hot.discard(key)
+                self._heat_next.pop(key, None)
+        self._heat_due &= bool(self.hot)
 
     def _watch(self, now):
         """Set recording_problem: 'error' or 'nocard' at once; 'position' (written without one, with a
@@ -1928,6 +1943,9 @@ class DriveModeUI:
             self._chimed = trouble
             if trouble:
                 self.speaker.play('chime')
+        if self._heat_due and warning is None and not self.speaker.busy:
+            self._heat_due = False
+            self.speaker.play('heat')
         # Drawn, and heard, from the first frame on that nothing more urgent holds.
         if self.notice is None and self.untold:
             self.notice, self.notice_until, self.untold = self.untold, None, None

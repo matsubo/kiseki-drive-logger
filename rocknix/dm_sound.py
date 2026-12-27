@@ -1,5 +1,5 @@
 # Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
-"""Warning sounds (a camera ahead, a recording in trouble): short tones synthesized once at start-up,
+"""Warning sounds (a camera ahead, a recording in trouble, heat): short tones synthesized once at start-up,
 mixed by SDL on its own thread.
 
 pygame.init() opens SDL's default audio output. On ROCKNIX that is PipeWire, which plays it through
@@ -17,6 +17,7 @@ _LEVEL = 16000  # Of 32767: loud enough for a car, short of clipping; the system
 _BEEP_HZ = 1760
 _ALARM_HZ = 2200, 1650  # High–low, a tenth of a second each.
 _CHIME_HZ = 1175  # A recording in trouble: a beep, then this lower note, once. Twice: paused. Never a camera's.
+# Heat: up from that note to the beep, and again.
 _BEEP_S, _GAP_S, _PART_S, _RAMP_S = .09, .07, .1, .005
 
 
@@ -51,7 +52,7 @@ class Speaker:
         low = _beep(_tone(rate, _CHIME_HZ, _PART_S), rate)
         mono = {'beep': beep, 'double': beep + gap + beep, 'low': low + gap + low,
                 'tone': tone, 'alarm': _tone(rate, _ALARM_HZ[0], _PART_S) + _tone(rate, _ALARM_HZ[1], _PART_S),
-                'chime': beep + gap + low}
+                'chime': beep + gap + low, 'heat': low + gap + beep + gap + low + gap + beep}
         self._sounds = {}
         for name, samples in mono.items():
             frames = array('h', bytes(2 * len(samples) * channels))
@@ -62,7 +63,7 @@ class Speaker:
         self._channel = pygame.mixer.Channel(0)
 
     def play(self, sound: str) -> None:
-        """Start 'beep', 'double', 'low', 'tone', 'alarm' or 'chime', or 'stop' the channel. Returns at once."""
+        """Start 'beep', 'double', 'low', 'tone', 'alarm', 'chime' or 'heat', or 'stop' the channel. Returns at once."""
         if self._channel is None:
             return
         if sound == 'stop':

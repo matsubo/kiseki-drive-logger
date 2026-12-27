@@ -23,7 +23,7 @@ class SpeakerTests(unittest.TestCase):
         return array('h', self.speaker._sounds[sound].get_raw())[::2]
 
     def test_sounds_play_on_the_mixer_thread_and_never_hold_up_a_frame(self):
-        for sound in ('beep', 'double', 'low', 'tone', 'alarm', 'chime'):
+        for sound in ('beep', 'double', 'low', 'tone', 'alarm', 'chime', 'heat'):
             with self.subTest(sound):
                 began = time.perf_counter()
                 self.speaker.play(sound)
@@ -67,6 +67,16 @@ class SpeakerTests(unittest.TestCase):
         for note in (first, second):
             self.assertLess(max(map(abs, note[:20] + note[-20:])), 2000)  # Faded: no click.
         self.assertNotIn('chime', LOOPED)
+
+    def test_the_heat_warning_rises_and_ends_by_itself(self):
+        beep, heat = self.samples('beep'), self.samples('heat')
+
+        def crossings(wave):
+            return sum((a < 0) != (b < 0) for a, b in zip(wave, wave[1:]))
+
+        self.assertGreater(crossings(heat[-len(beep):]), 1.3 * crossings(heat[:len(beep)]))  # Not the chime.
+        self.assertLess(len(heat) / 44100, 1)
+        self.assertNotIn('heat', LOOPED)
 
     def test_without_an_audio_output_the_warning_is_silent(self):
         pygame.mixer.quit()

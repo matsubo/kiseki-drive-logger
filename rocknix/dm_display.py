@@ -1898,7 +1898,7 @@ class Display:
             for i, side in enumerate(sides):
                 self.side(x, 96 + 93*i, *side)
             self.text(x, 405, '全画面にすぐ反映・自動保存', 'note', T.muted)
-        elif key in ('oil', 'coolant'):
+        elif key in ('oil', 'coolant', 'heat_sound'):
             both = ('OIL', 'oil', 'oil_c'), ('WATER', 'coolant', 'coolant_c')
             for i, (name, k, field) in enumerate(both[1:] if ui.no_oil else both):
                 y = 96+i*139
@@ -1908,8 +1908,11 @@ class Display:
                 self.side(x, y, name+'   /   NOW', self.temp(getattr(self.tm, field)), self.tu, ink=ink)
                 self.bar(x, y+89, 210, 6, (getattr(self.gauge, field) or 0)/ui.warn[k], ink)
                 self.text(x, y+113, 'HIGH' if active else 'NORMAL' if temp is not None else '--', 'micro', ink)
-            self.text(x, 380, '設定値以上で画面下に警告', 'note', T.muted)
-            self.text(x, 405, '左右キーで 1°C ずつ変更', 'note', T.muted)
+            if key == 'heat_sound' and not ui.speaker.ready:
+                self.text(x, 380, '警告音を出せません', 'jp', T.crit)  # No audio output opened.
+            else:
+                self.text(x, 380, '警告に入ると 1 回鳴り、' if key == 'heat_sound' else '設定値以上で画面下に警告', 'note', T.muted)
+            self.text(x, 405, '5°C 上がるごとにもう 1 回' if key == 'heat_sound' else '左右キーで 1°C ずつ変更', 'note', T.muted)
         elif key in ('camera_flash', 'camera_sound'):
             self.text(x, 110, 'STREET   /   CAMERA', 'label', T.muted)
             self.line(x, 131, 621, 131)

@@ -146,8 +146,8 @@ class NoOilTests(unittest.TestCase):
                 self.boxes()
                 self.obd(HAS_OIL, oil_c=96.0)
                 self.assertEqual(ui.settings_item.key, key)
+        ui.row['vehicle'] = self.rows().index('redline_rpm')
         ui._enter(0)  # Also while another screen is open.
-        ui.row['vehicle'] = 12
         self.obd(NO_OIL)
         ui._enter(SETTINGS, ui._settings_panel('vehicle'))
         self.assertEqual(ui.settings_item.key, 'redline_rpm')

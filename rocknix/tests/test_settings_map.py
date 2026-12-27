@@ -80,7 +80,7 @@ class SettingsTests(unittest.TestCase):
         for _ in range(GROUPS.index(group)):
             ui.act('R2')
         self.assertEqual(ui.panel.key, group)
-        for _ in range(13):
+        for _ in range(14):
             current = ui.web.items[ui.web.cursor] if group == 'web' else ui.settings_item.key
             if current == item:
                 return
@@ -159,6 +159,71 @@ class SettingsTests(unittest.TestCase):
         self.assertFalse(self.reopen().camera_sound)
         ui.config.write_text(json.dumps({'camera_sound': 'off'}))  # Not a choice: ignored.
         self.assertTrue(self.reopen().camera_sound)
+
+    def test_heat_sound_is_on_by_default_and_the_choice_is_kept(self):
+        ui = self.ui
+        keys = [item.key for item in ui.settings_items('vehicle')]
+        self.assertEqual(keys[keys.index('coolant') + 1], 'heat_sound')
+        self.go('vehicle', 'heat_sound')
+        item = ui.settings_item
+        self.assertEqual((item.label, item.value, item.change), ('温度の警告音', 'オン', True))
+        ui.render()
+        with patch.object(ui.speaker, 'play') as play:
+            for button, value in (('RIGHT', 'オフ'), ('LEFT', 'オン'), ('LEFT', 'オフ')):
+                ui.act(button)
+                self.assertEqual(ui.settings_item.value, value)
+                self.assertEqual(json.loads(ui.config.read_text())['heat_sound'], value == 'オン')
+            self.assertEqual([call.args for call in play.call_args_list], [('heat',)])  # A sample, turned on.
+        self.assertFalse(self.reopen().heat_sound)
+
+    def heard(self, coolant=None, oil=None):
+        """The sounds that a frame starts at these temperatures."""
+        ui = self.ui
+        ui.tm.coolant_c, ui.tm.oil_c = coolant, oil
+        with patch.object(ui.speaker, 'play') as play:
+            ui.render()
+        return [call.args[0] for call in play.call_args_list]
+
+    def test_a_temperature_warning_sounds_as_it_begins_and_every_5_degrees_further(self):
+        ui = self.ui
+        ui.notice = None
+        ui.warn = {'oil': 120, 'coolant': 100}
+        self.heard()  # That no card is there.
+        for degrees, sound in ((99, 0), (100, 1), (103, 0), (99, 0), (100, 0), (105, 1), (104, 0), (105, 0), (109, 0),
+                               (117, 1), (119, 0), (120, 1), (None, 0), (120, 0),  # OBD away and back: nothing new.
+                               (98, 0), (100, 1)):
+            with self.subTest(degrees):
+                self.assertEqual(self.heard(degrees), ['heat'] * sound)
+        self.assertEqual(self.heard(100, 121), ['heat'])  # The oil, for itself.
+        self.assertEqual(self.heard(105, 125), ['heat'])  # Both at once: one sound.
+        self.heard()
+        self.heard(90, 90)
+        ui.heat_sound = False
+        self.assertEqual(self.heard(110), [])
+        ui.heat_sound = True
+        self.assertEqual(self.heard(110), [])  # Turned on later: from the next step on.
+        self.assertEqual(self.heard(115), ['heat'])
+
+    def test_the_heat_sound_waits_for_a_camera_to_pass(self):
+        ui = self.ui
+        ui.notice = None
+        ui.warn = {'oil': 120, 'coolant': 100}
+        self.heard()
+        ui._enter(0, 1)
+        ui.tm.racebox_connected, ui.tm.fix, ui.tm.speed_gnss = True, '3D', 42
+        ui.camera = (30, 60, False, 0)
+        self.assertEqual(self.heard(101), ['tone'])
+        self.assertEqual(self.heard(106), [])
+        ui.camera = None
+        self.assertEqual(self.heard(106), ['stop', 'heat'])
+        ui.camera = (30, 60, False, 0)
+        ui.camera_sound = False  # It has no sounds to cover.
+        self.assertEqual(self.heard(111), ['heat'])
+        ui.camera_sound = True
+        self.heard(116)
+        self.heard(90)
+        ui.camera = None
+        self.assertEqual(self.heard(90), ['stop'])  # Cool again meanwhile: nothing left to say.
 
     def test_without_an_audio_output_the_sound_row_says_so(self):
         ui = self.ui
