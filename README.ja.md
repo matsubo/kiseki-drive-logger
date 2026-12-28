@@ -64,4 +64,4 @@ Copyright (C) 2026 [@suisupokun](https://x.com/suisupokun)。ライセンスは 
 
 **保証はありません。** 法律で認められる範囲で、自分の責任で使ってください。
 
-**ほかの人が作った部分**には、それぞれのライセンスがあります。地図のデータ、OBD の計算式、フォント、アイコンです。[NOTICE](NOTICE) に一覧があります。自作のオービスの一覧 `rocknix/cameras-own.json` は CC BY 4.0 です。アプリに登録したオービスは[全部ではありません](docs/research/jp-cameras.md)。
+**ほかの人が作った部分**には、それぞれのライセンスがあります。地図のデータ、OBD の計算式、フォント、アイコンです。[NOTICE](NOTICE) に一覧があります。自作のオービスの一覧 `rocknix/cameras-own.json` と `rocknix/cameras-removed.json` は CC BY 4.0 です。アプリに登録したオービスは[全部ではありません](docs/research/jp-cameras.md)。

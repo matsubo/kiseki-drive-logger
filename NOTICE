@@ -49,16 +49,21 @@ Source: GSI Tiles, https://maps.gsi.go.jp/development/ichiran.html
 出典：地理院タイル「全国最新写真（シームレス）」（国土地理院）をもとに KISEKI 作成
 
 
-Our own list of speed cameras: Creative Commons Attribution 4.0
----------------------------------------------------------------
-rocknix/cameras-own.json: Copyright (C) 2026 suisupokun, https://creativecommons.org/licenses/by/4.0/, not under the GPL.
-Nothing in it is from OpenStreetMap, and it stays a file of its own: the app reads both lists and joins them only while it
-runs. Each entry names the publications that prove it. The positions are computed, with an expected error
-of 60 to 130 m along the road (error_m in each entry), from two sources, both edited:
+Our own lists of speed cameras: Creative Commons Attribution 4.0
+----------------------------------------------------------------
+rocknix/cameras-own.json and rocknix/cameras-removed.json: Copyright (C) 2026 suisupokun,
+https://creativecommons.org/licenses/by/4.0/, not under the GPL. Each entry names the publications that prove it.
+Nothing in them is from OpenStreetMap, but for the IDs of the nodes that the second list silences, a mere reference. They
+stay files of their own: the app reads the lists and joins them only while it runs. The positions are computed, with an
+expected error of 60 to 250 m along the road (error_m in each entry), from these sources, all edited:
 出典：「交通事故統計情報のオープンデータ」（警察庁）を加工して作成（公共データ利用規約 第1.0版）
 https://www.npa.go.jp/publications/statistics/koutsuu/opendata/index_opendata.html
 出典：「国土数値情報（道路データ）」（国土交通省）を加工して作成（CC BY 4.0）
 https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N13-2024.html
+出典：「国土数値情報（高速道路時系列データ）」2024 年度（国土交通省）を加工して作成（CC BY 4.0）
+https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2024.html
+The names of the towns were checked with the reverse geocoder of the Geospatial Information Authority of Japan (GSI).
+出典：国土地理院
 
 
 OBD formulas: Creative Commons Attribution-ShareAlike 4.0

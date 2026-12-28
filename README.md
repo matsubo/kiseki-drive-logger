@@ -64,4 +64,4 @@ What you change for yourself alone you need not show to anybody.
 
 **There is no warranty.** You use the app at your own risk, as far as the law allows.
 
-**Parts by others** have licences of their own: the map data, the OBD formulas, the fonts and the icons. [NOTICE](NOTICE) lists them. Our own list of speed cameras, `rocknix/cameras-own.json`, is under CC BY 4.0; the speed cameras in the app are [not all there are](docs/research/jp-cameras.md).
+**Parts by others** have licences of their own: the map data, the OBD formulas, the fonts and the icons. [NOTICE](NOTICE) lists them. Our own lists of speed cameras, `rocknix/cameras-own.json` and `rocknix/cameras-removed.json`, are under CC BY 4.0; the speed cameras in the app are [not all there are](docs/research/jp-cameras.md).

@@ -35,7 +35,8 @@ SECRETS = ('kiseki-linux-release.pem', 'kiseki-linux-spare.pem')
 PUBLIC = ('update-1.pem', 'update-2.pem')
 MIN_VERSION = '0.9.0'  # The oldest app that can take what is published now.
 # Public places, reviewed as such: circuits, passes, and the speed cameras of OpenStreetMap and of our own list.
-PLACES = ('rocknix/courses.json', 'rocknix/passes.json', 'rocknix/cameras.json', 'rocknix/cameras-own.json')
+PLACES = ('rocknix/courses.json', 'rocknix/passes.json', 'rocknix/cameras.json', 'rocknix/cameras-own.json',
+          'rocknix/cameras-removed.json')
 # Public like any OAuth client ID: the app's own at KISEKI Web (dm_web_api). Then the services of Bluetooth itself, and
 # those of the RaceBox (Nordic UART).
 PUBLIC_IDS = re.compile(rb'f0b6d3a2-5c1e-4c58-9a57-2d7c1f6a8e31|0000[0-9a-f]{4}-0000-1000-8000-00805f9b34fb|'

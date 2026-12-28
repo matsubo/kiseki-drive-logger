@@ -219,11 +219,20 @@ class CameraBeeps:
         return None
 
 
-def _read(path: Path) -> list[tuple]:
+def _removed(path: Path) -> set[str]:
+    """The OpenStreetMap nodes of the cameras that a source reports as taken down."""
+    with path.open(encoding="utf-8") as f:
+        return {site["osm"] for site in json.load(f)["removed"]}
+
+
+def _read(path: Path, silent: set[str]) -> list[tuple]:
     with path.open(encoding="utf-8") as f:
         cameras = json.load(f)["cameras"]
     rows = []
     for c in cameras:
+        # In a tunnel there is no fix to warn by, and a car on the road above it must not be warned.
+        if c.get("osm") in silent or c.get("in_tunnel"):
+            continue
         lat, lon, limit = c["lat"], c["lon"], c.get("maxspeed")
         if not (math.isfinite(lat) and math.isfinite(lon) and (limit is None or isinstance(limit, int))):
             raise ValueError("not a camera")
@@ -242,16 +251,25 @@ def _same(a, b) -> bool:
 
 
 class CameraAlerts:
-    def __init__(self, *paths: Path) -> None:
+    def __init__(self, *paths: Path, removed: Path | None = None) -> None:
         """paths: lists of cameras, joined here only. What an earlier list has is left out of a later one.
+        removed: the list of cameras taken down, which stay silent.
 
         A list that is gone or broken is left out as a whole, and told in `unread` (its name, the error).
+        Without the list of the removed ones every camera warns; `removed_error` tells why.
         """
         rows = []
         self.unread: list[tuple[str, Exception]] = []
+        self.removed_error: Exception | None = None
+        silent: set[str] = set()
+        if removed:
+            try:
+                silent = _removed(removed)
+            except (OSError, ValueError, LookupError, TypeError, AttributeError) as error:
+                self.removed_error = error
         for path in paths:
             try:
-                new = _read(path)
+                new = _read(path, silent)
             except (OSError, ValueError, LookupError, TypeError, AttributeError) as error:
                 self.unread.append((path.name, error))
                 continue

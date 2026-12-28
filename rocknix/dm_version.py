@@ -6,10 +6,17 @@ import re
 
 
 # Bump per released batch of changes (semantic versioning), with a new first entry in CHANGES.
-VERSION = '0.9.6'
+VERSION = '0.9.7'
 # Newest first: version, day, and up to five lines in Japanese and in English. The first three go into the description
 # that the handheld shows before an update.
 CHANGES = (
+    ('0.9.7', '2026-12-28',
+     ('オービスを 25 か所追加（北海道、石川、香川、沖縄など）',
+      'もうないとみられる 20 か所は、通知しないように',
+      '合わせて全国 234 か所。通知がなくても、ないとは限りません'),
+     ('25 more speed cameras, in Hokkaido, Ishikawa, Kagawa, Okinawa and elsewhere',
+      'No warning any more at 20 places where the camera seems to be gone',
+      '234 places in Japan in all. No warning does not mean no camera')),
     ('0.9.6', '2026-12-28',
      ('温度の警告に音（設定で切れます）。サーキットにもシフト灯',
       '手動送信は自動送信と同じ内容から（位置も）。オフなら前回',

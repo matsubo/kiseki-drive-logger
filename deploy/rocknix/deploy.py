@@ -47,7 +47,8 @@ def members(root):
     for name in ('README.md', 'gameinfo.xml', 'screenshot.png'):
         yield name, here / 'port' / name
     for directory, patterns in (
-        ('rocknix', ('*.py', 'courses.json', 'cameras.json', 'cameras-own.json', 'passes.json', 'splash*.png', 'update-*.pem')),
+        ('rocknix', ('*.py', 'courses.json', 'cameras.json', 'cameras-own.json', 'cameras-removed.json', 'passes.json',
+                     'splash*.png', 'update-*.pem')),
         ('rocknix/fonts', ('*.ttf', '*.otf', '*.txt')),
         ('src/glt', ('*.py', '*.html', '*.js')),
     ):
