@@ -404,6 +404,9 @@ class CameraTests(unittest.TestCase):
                 newest = max(own["_sources"][name]["date"] for name in site["sources"])
                 self.assertEqual(site["last_seen"], newest)
                 self.assertGreaterEqual(newest, "2022")
+                if "place_seen" in site:  # One of its sources, and older than the newest.
+                    self.assertIn(site["place_seen"], {own["_sources"][name]["date"] for name in site["sources"]})
+                    self.assertLess(site["place_seen"], newest)
                 if site.get("proof") == "one":
                     self.assertEqual(len({writer(name) for name in site["sources"]}), 1)
                     self.assertGreaterEqual(newest, "2024")
