@@ -10,7 +10,7 @@ type PageOf = { path: string; updated: string; ja: Head; en: Head };
 
 export const pages: PageOf[] = [
   {
-    path: '', updated: '2026-12-27',
+    path: '', updated: '2026-12-28',
     ja: { title: 'RG40XX H で動く車のデータロガー・ラップタイマー・追加メーター', description: 'KISEKI Drive Logger は、携帯ゲーム機 Anbernic RG40XX H（ROCKNIX）で動く無料のアプリ。RaceBox Micro と OBDLink MX+ につなぎ、計器、走行の記録、ラップ計測ができます。' },
     en: { title: 'RG40XX H drive logger, lap timer and car gauges', description: 'KISEKI Drive Logger is a free app for the Anbernic RG40XX H handheld with ROCKNIX. With a RaceBox Micro and an OBDLink MX+ it shows gauges, records drives and times laps.' },
   },
@@ -25,27 +25,27 @@ export const pages: PageOf[] = [
     en: { title: 'All functions: gauges, OBD2 graphs, lap timer, logbook', description: 'Every function of KISEKI Drive Logger in a few words: gauges and graphs, warnings, lap timing on circuits, recording and statistics, sending to KISEKI Web, and settings.' },
   },
   {
-    path: 'features/drive/', updated: '2026-12-26',
+    path: 'features/drive/', updated: '2026-12-28',
     ja: { title: '追加メーターとブースト計：速度、回転数、水温のグラフ', description: 'ゲーム機を車の追加メーターに。速度、回転数、ギア、ブースト計、シフト灯、G、水温などの 6 つのグラフ、温度の警告、オービスの通知、峠の地図。実際の画面で説明します。' },
     en: { title: 'Car gauges: speed, rpm, boost gauge and OBD2 graphs', description: 'The handheld as extra gauges for your car: speed, engine speed, gear, boost gauge, shift light, G-forces, six live graphs, heat warnings and maps of roads in Japan, shown with real screens.' },
   },
   {
-    path: 'features/circuit/', updated: '2026-12-26',
+    path: 'features/circuit/', updated: '2026-12-28',
     ja: { title: 'サーキットの GPS ラップタイマー：区間、ゴースト、0-100', description: 'クローズドコース用の GPS ラップタイマー。計測線を通ると自動で始まり、一番速い周との差と 3 つの区間を表示。国内のサーキットを収録。ゴースト、0-100 km/h、ブレーキの距離も。' },
     en: { title: 'GPS lap timer for circuits: sectors, ghost, 0-100 km/h', description: 'A GPS lap timer for closed courses that starts by itself, shows the difference to your best lap and three sectors, and times 0-100 km/h and braking. Circuits in Japan are built in.' },
   },
   {
-    path: 'features/record/', updated: '2026-12-26',
+    path: 'features/record/', updated: '2026-12-28',
     ja: { title: '走行データロガー：CSV と VBO で記録し、統計で振り返る', description: '走行を SD カードに CSV と VBO で残すデータロガー。2 つのボタンで開始、電源が切れても失うのは最後の約 5 秒。日、週、月、年の統計と走行の一覧。アカウントは要りません。' },
     en: { title: 'Drive data logger: CSV and VBO files, statistics', description: 'A data logger that keeps drives on the SD card as CSV and VBO files. Two buttons start it, a power cut costs about five seconds, and statistics cover day, week, month and year. No account.' },
   },
   {
-    path: 'features/send/', updated: '2026-12-26',
+    path: 'features/send/', updated: '2026-12-28',
     ja: { title: 'KISEKI Web への送信：送る内容は自分で選ぶ', description: '走行を地図やパソコンで見たい時だけ、KISEKI Web に送れます。要約か詳細か、位置と日時を入れるかは自分で選びます。はじめは何も送りません。QR コードでつなぎます。' },
     en: { title: 'Sending drives to KISEKI Web: you choose what goes', description: 'Send drives to KISEKI Web only if you want to see them on a map or a computer. You choose a summary or details, with or without position and date. At first nothing is sent.' },
   },
   {
-    path: 'features/settings/', updated: '2026-12-26',
+    path: 'features/settings/', updated: '2026-12-28',
     ja: { title: '設定：RaceBox と OBD2 の登録、衛星、警告の温度', description: 'RaceBox Micro と OBDLink MX+ の登録、衛星の受信状態、車が OBD2 で出す値の一覧、記録の頻度、警告の温度、シフト灯。すべて本体のボタンだけで設定できます。' },
     en: { title: 'Settings: pair RaceBox and OBD2, satellites, warnings', description: 'Pair a RaceBox Micro and an OBDLink MX+, check the satellites, read the list of what the car reports over OBD2, and set recording rate, warning temperatures and shift light.' },
   },

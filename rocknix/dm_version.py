@@ -6,10 +6,21 @@ import re
 
 
 # Bump per released batch of changes (semantic versioning), with a new first entry in CHANGES.
-VERSION = '0.9.5'
+VERSION = '0.9.6'
 # Newest first: version, day, and up to five lines in Japanese and in English. The first three go into the description
 # that the handheld shows before an update.
 CHANGES = (
+    ('0.9.6', '2026-12-28',
+     ('温度の警告に音（設定で切れます）。サーキットにもシフト灯',
+      '手動送信は自動送信と同じ内容から（位置も）。オフなら前回',
+      'サーキットは 1 分後に自動送信も。今オンなら選ぶまで 10 分',
+      'ベストは次のヒートへ。周のタイムを大きく。区間最速と理論',
+      '履歴と終了時に距離と時間。統計は操作が隠れず、速度はなし'),
+     ('The temperature warning sounds too (you can switch the sound off), and the circuit screens have a shift light',
+      'Sending by hand starts with the contents of your automatic sending, with the position if that includes it; if that is off, with what you last sent by hand',
+      'Circuit runs can be sent automatically after 1 minute. If automatic sending is on already, it stays at 10 minutes until you choose the 1 minute',
+      'The best lap of the day goes on into the next heat, the lap just done is shown large, and a run shows its fastest sectors and theoretical best',
+      'The list of drives and the end of a recording tell distance and time; the statistics no longer cover the button hints when parked, and leave out speed')),
     ('0.9.5', '2026-12-28',
      ('オービスを 32 か所追加し、全国 229 か所に。高速道路が中心',
       '全部ではありません。通知がなくても、ないとは限りません',

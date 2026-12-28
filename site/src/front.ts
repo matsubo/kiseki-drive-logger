@@ -41,7 +41,7 @@ const ja = {
   },
   warn: {
     title: '見ていない時は、<span>向こうから知らせる。</span>',
-    heat: '水温が決めた温度を超えると、赤い帯が出ます。',
+    heat: '水温が決めた温度を超えると、赤い帯と音で知らせます。音は、設定で切れます。',
     camera: 'オービスは 2 km 手前から、音と画面の点滅で距離を知らせます。音も点滅も、設定で切れます。',
     list: '登録は全国 229 か所（2026 年 12 月）で、すべてではありません。通知がなくても、オービスがないとは限りません。',
   },
@@ -129,7 +129,7 @@ const en: typeof ja = {
   },
   warn: {
     title: 'When you are not looking, <span>it tells you.</span>',
-    heat: 'A red band appears when the coolant passes the temperature you set.',
+    heat: 'A red band and a sound tell you when the coolant passes the temperature you set. You can turn off the sound.',
     camera: 'From 2 km before a speed camera, a sound and a flashing screen tell how far it is. You can turn off either.',
     list: 'The list has 229 places in Japan (December 2026), not all of them. No warning does not mean no camera.',
   },
