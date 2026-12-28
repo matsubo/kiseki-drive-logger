@@ -38,7 +38,7 @@ uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.
 | `src/glt/`, `tests/` | Parts that the app shares with older tools for a computer, those tools, and their tests |
 | `deploy/rocknix/` | Start script, the ZIP, the recipe of the Python that comes with the app, and [how a version goes out](docs/release.md) |
 | `site/`, `deploy/site/` | The website, and what brings it to its server |
-| `docs/` | Guides, in Japanese: [the app](docs/rocknix.md); [circuits](docs/research/jp-circuits.md), [roads](docs/research/jp-passes.md) and [speed cameras](docs/research/jp-cameras.md) and their sources; the tools for a computer: [recorder](docs/core.md), [screen](docs/native.md), [live view](docs/live.md), [receivers](docs/receivers.md), [import](docs/intake.md), [backup](docs/backup.md), [bundle](docs/bundle.md) |
+| `docs/` | Guides, in Japanese: [the app](docs/rocknix.md); [circuits](docs/research/jp-circuits.md) and their sources; the tools for a computer: [recorder](docs/core.md), [screen](docs/native.md), [live view](docs/live.md), [receivers](docs/receivers.md), [import](docs/intake.md), [backup](docs/backup.md), [bundle](docs/bundle.md) |
 
 ## License
 
@@ -64,4 +64,4 @@ What you change for yourself alone you need not show to anybody.
 
 **There is no warranty.** You use the app at your own risk, as far as the law allows.
 
-**Parts by others** have licences of their own: the map data, the OBD formulas, the fonts and the icons. [NOTICE](NOTICE) lists them. Our own lists of speed cameras, `rocknix/cameras-own.json` and `rocknix/cameras-removed.json`, are under CC BY 4.0; the speed cameras in the app are [not all there are](docs/research/jp-cameras.md).
+**Parts by others** have licences of their own: the map data, the OBD formulas, the fonts and the icons. [NOTICE](NOTICE) lists them. Our own lists of speed cameras, `rocknix/cameras-own.json` and `rocknix/cameras-removed.json`, are under CC BY 4.0; the speed cameras in the app are [not all there are](https://kiseki.teraren.com/cameras); that page names the sources (in Japanese).

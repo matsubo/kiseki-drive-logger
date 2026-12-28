@@ -38,7 +38,7 @@ uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.
 | `src/glt/`、`tests/` | アプリが PC 用の古い道具と一緒に使う部分、その道具とテスト |
 | `deploy/rocknix/` | 起動スクリプト、ZIP、アプリと一緒に配る Python の作り方、[版の出し方](docs/release.md)（英語） |
 | `site/`、`deploy/site/` | サイトと、サイトをサーバーに届ける仕組み |
-| `docs/` | 手引き：[アプリ](docs/rocknix.md)。データの出どころ：[サーキット](docs/research/jp-circuits.md)、[峠と公道](docs/research/jp-passes.md)、[オービス](docs/research/jp-cameras.md)。PC 用の道具：[記録](docs/core.md)、[画面](docs/native.md)、[ライブ計器](docs/live.md)、[受信試験](docs/receivers.md)、[取り込み](docs/intake.md)、[バックアップ](docs/backup.md)、[配備の準備](docs/bundle.md) |
+| `docs/` | 手引き：[アプリ](docs/rocknix.md)。データの出どころ：[サーキット](docs/research/jp-circuits.md)、[オービス](https://kiseki.teraren.com/cameras)（KISEKI Web）。PC 用の道具：[記録](docs/core.md)、[画面](docs/native.md)、[ライブ計器](docs/live.md)、[受信試験](docs/receivers.md)、[取り込み](docs/intake.md)、[バックアップ](docs/backup.md)、[配備の準備](docs/bundle.md) |
 
 ## ライセンス
 
@@ -64,4 +64,4 @@ Copyright (C) 2026 [@suisupokun](https://x.com/suisupokun)。ライセンスは 
 
 **保証はありません。** 法律で認められる範囲で、自分の責任で使ってください。
 
-**ほかの人が作った部分**には、それぞれのライセンスがあります。地図のデータ、OBD の計算式、フォント、アイコンです。[NOTICE](NOTICE) に一覧があります。自作のオービスの一覧 `rocknix/cameras-own.json` と `rocknix/cameras-removed.json` は CC BY 4.0 です。アプリに登録したオービスは[全部ではありません](docs/research/jp-cameras.md)。
+**ほかの人が作った部分**には、それぞれのライセンスがあります。地図のデータ、OBD の計算式、フォント、アイコンです。[NOTICE](NOTICE) に一覧があります。自作のオービスの一覧 `rocknix/cameras-own.json` と `rocknix/cameras-removed.json` は CC BY 4.0 です。アプリに登録したオービスは[全部ではありません](https://kiseki.teraren.com/cameras)。
