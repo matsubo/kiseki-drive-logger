@@ -45,7 +45,7 @@ const ja = {
       {
         id: 'circuit', name: 'サーキットで計る', line: '自動で始まるラップ、区間、ゴースト、0-100 km/h', text: 'クローズドコースのための画面です。タイムは自分の記録用で、公式のものではありません。',
         shots: [
-          ['lap', 'ラップタイマー', '計測線を通ると、自分で計り始めます。今の周と、一番速い周との差が、走りながら分かります。線を通った後の 5 秒は、終えた周のタイムを大きく出します。その日のベストは、記録を終えても、アプリを終了するまで残ります。区間は 3 つです。公道のラップタイムは出しません。', 'ラップタイマーの画面。計測中の 5 周目、一番速い周との差、前の周と一番速い周、コースの形、3 つの区間のタイム'],
+          ['lap', 'ラップタイマー', '計測線を通ると、自分で計り始めます。今の周と、一番速い周との差が、走りながら分かります。線を通った後の 5 秒は、終えた周のタイムを大きく出します。その日のベストは次の記録にも残り、X、コースの変更、アプリの終了、日付が変わった後の記録の開始・終了で消えます。区間は 3 つです。公道のラップタイムは出しません。', 'ラップタイマーの画面。計測中の 5 周目、一番速い周との差、前の周と一番速い周、コースの形、3 つの区間のタイム'],
           ['course', 'コース選び', '国内のサーキットのコースを収録しています。無いコースは、KISEKI Web で自分の走行から作って、本体に渡せます。', 'サーキットの一覧と、選んだコースの形、スタートライン、区間の境目'],
           ['ghost', 'ゴースト', 'KISEKI Web で選んだ周と、同じ地点での差を見られます。閉鎖したコースだけで使えます。実際のコースでは、まだ確かめていません。', '基準の周より 1.88 秒先に通過したと示し、コースの上に自分と基準の位置を並べた画面'],
           ['run-laps', '周ごとの記録', '走り終えた後に、すべての周と区間のタイムを見直せます。区間ごとの最速は紫です。最速の区間を足した「理論」のタイムも出ます。', 'サーキットの走行の詳細。距離と時間の下に、周ごとのタイムと 3 つの区間'],
@@ -71,7 +71,7 @@ const ja = {
         shots: [
           ['web-send', '送る内容を選ぶ', '要約だけ、または詳細。位置と日時は、別々に許します。初めに選ばれているのは、自動送信と同じ内容です。自動送信がオフなら、前に手動で送った内容、一度も送っていなければ要約だけです。だれに見えるかは KISEKI Web で決め、送る前に本体でも確かめられます。', '送信する範囲を選ぶ画面。詳細を選び、緯度・経度は許可、GPS 日時は除外になっている'],
           ['web-link', 'スマホでつなぐ', 'QR コードを読み取って、スマホで許可します。本体で文字を打つことはありません。', 'QR コードと、見本の連携コードが出ている画面'],
-          ['web-auto', '自動で送る', '走行を終えて 10 分後に、選んだ形で送ります。サーキットの走行は、停車中なら 1 分後に送ることも選べます。元の記録ファイルも保存できます。いつでも止められます。', '自動送信の形式の一覧。オフ、要約のみ、詳細、位置と日時を入れるかどうか'],
+          ['web-auto', '自動で送る', '走行を終えて 10 分後、サーキットの走行は停車中なら 1 分後に、選んだ形で送ります。サーキットも 10 分後にできます。元の記録ファイルも保存できます。いつでも止められます。', '自動送信の形式の一覧。オフ、要約のみ、詳細、位置と日時を入れるかどうか'],
         ],
       },
       {
@@ -203,7 +203,7 @@ const en: typeof ja = {
       {
         id: 'circuit', name: 'Time yourself on a circuit', line: 'Laps that start by themselves, sectors, ghost, 0-100 km/h', text: 'These screens are for closed courses. The times are for your own notes; they are not official.',
         shots: [
-          ['lap', 'Lap timer', 'Starts by itself when you cross the timing line. As you drive you see this lap and how far you are ahead of or behind your best, with three sectors. For five seconds after the line, the lap just done is shown large. The best lap of the day stays when you end a recording, until you close the app. It gives no lap times for public roads.', 'The lap timer in lap 5: the time so far, the difference to the best lap, the last and best laps, the course and three sector times'],
+          ['lap', 'Lap timer', 'Starts by itself when you cross the timing line. As you drive you see this lap and how far you are ahead of or behind your best, with three sectors. For five seconds after the line, the lap just done is shown large. The best lap of the day stays for the next recording; X, another course, closing the app, or starting or ending a recording on a new day clears it. It gives no lap times for public roads.', 'The lap timer in lap 5: the time so far, the difference to the best lap, the last and best laps, the course and three sector times'],
           ['course', 'Choose a course', 'Circuits in Japan are built in. If yours is missing, make it from your own drive on KISEKI Web and hand it to the handheld.', 'A list of circuits, and the chosen one with its start line and sector marks'],
           ['ghost', 'Ghost', 'Compares you, place by place, with a lap chosen on KISEKI Web. Only for closed courses; it has not been tried on a real one yet.', 'The difference to the reference lap, -1.88 seconds, and both cars on the map of the course'],
           ['run-laps', 'Every lap afterwards', 'After the session you can go through the time of each lap and sector. The fastest time of each sector is violet, and together they make the theoretical best.', 'Details of a circuit session: distance and duration, then a table of laps with three sectors'],
@@ -229,7 +229,7 @@ const en: typeof ja = {
         shots: [
           ['web-send', 'Choose what to send', 'A summary or the details; position and date are allowed one by one. It starts with the same contents as your automatic sending or, if that is off, with what you last sent by hand; the very first time, with the summary only. Who can see a drive is set on KISEKI Web, and the handheld shows it before you send.', 'The choice of what to send: details, with the position allowed and the date left out'],
           ['web-link', 'Link it with a phone', 'Scan the QR code and allow the link on your phone. There is nothing to type on the handheld.', 'A QR code and a made-up link code'],
-          ['web-auto', 'Send by itself', 'Sends each drive in the form you chose, ten minutes after its end. For circuit runs you can choose one minute, while you are parked. It can save the original files too. You can turn it off at any time.', 'The forms of automatic sending: off, summary only, details, and with position and date'],
+          ['web-auto', 'Send by itself', 'Sends each drive in the form you chose, ten minutes after its end; circuit runs after one minute while you are parked. You can set those to ten minutes too. It can save the original files too. You can turn it off at any time.', 'The forms of automatic sending: off, summary only, details, and with position and date'],
         ],
       },
       {
