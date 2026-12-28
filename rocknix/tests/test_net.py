@@ -13,7 +13,7 @@ class Redirects(unittest.TestCase):
         handler = next(one for one in dm_net._opener().handlers if isinstance(one, HTTPRedirectHandler))
         asked = Request('https://site.example/v1/x', headers={'User-Agent': 'kiseki-linux'})
         for url, right in (('https://site.example/v1/y', True), ('http://site.example/v1/x', False), ('https://site.example:8443/', False),
-                           ('https://site.example.other.example/', False), ('https://site.example@other.example/', False),
+                           ('https://site.example.other.example/', False), ('https://site.example@localhost/', False),
                            ('ftp://site.example/v1/x', False)):
             with self.subTest(url=url):
                 if right:
