@@ -25,8 +25,6 @@
   "motorfan-kasuga": {"by": "Motor-Fan", "url": "https://news.infoseek.co.jp/article/motorfan_10014953/", "date": "2020-05-30"},
   "motorfan-2020": {"by": "Motor-Fan", "url": "https://news.infoseek.co.jp/article/motorfan_10015460/", "date": "2020-07-11"},
   "motorfan-senri": {"by": "Motor-Fan", "url": "https://news.infoseek.co.jp/article/motorfan_10018752/", "date": "2021-04-02"},
-  "driver-takaida": {"by": "運転者の投稿", "url": "https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q13297440598", "date": "2024-05-03"},
-  "driver-fukusumi": {"by": "運転者の投稿", "url": "https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q13315034238", "date": "2025-05-17"},
   "motorfan-shiga": {"by": "Motor-Fan", "url": "https://news.infoseek.co.jp/article/motorfan_10011458/", "date": "2019-09-12"},
   "motorfan-2019-list": {"by": "Motor-Fan", "url": "https://news.infoseek.co.jp/article/motorfan_10012955/", "date": "2020-01-04"}
  },
@@ -47,8 +45,7 @@
   {"osm": "n5599344716", "road": "国道423号（北行き）", "place": "吹田市春日1", "prefecture": "大阪", "reported": "2020-05-30", "sources": ["motorfan-kasuga", "motorfan-2020"]},
   {"osm": "n5592599418", "road": "国道423号（南行き）", "place": "吹田市春日1", "prefecture": "大阪", "reported": "2020-05-30", "sources": ["motorfan-kasuga", "motorfan-2020"]},
   {"osm": "n1998449006", "road": "大阪府道2号中央環状線（外回り）", "place": "豊中市新千里東町", "prefecture": "大阪", "reported": "2021-04-02", "sources": ["motorfan-senri"]},
-  {"osm": "n1998530522", "road": "阪神高速13号東大阪線（東行き）", "place": "東大阪市高井田付近", "prefecture": "大阪", "reported": "2024-05-03", "sources": ["driver-takaida"]},
-  {"osm": "n3999960984", "road": "国道25号名阪国道（下り）", "place": "天理市福住町", "prefecture": "奈良", "reported": "2025-05-17", "sources": ["driver-fukusumi"]},
+  {"osm": "n2552533081", "road": "国道9号（西行き）", "place": "京都市西京区大枝沓掛町", "prefecture": "京都", "reported": "2020-01-04", "sources": ["motorfan-2019-list"]},
   {"osm": "n1998682620", "road": "名神高速道路（下り）", "kp": 430.7, "place": "秦荘PAの先", "prefecture": "滋賀", "reported": "2019-09-12", "sources": ["motorfan-shiga", "motorfan-2019-list", "motorfan-2020"]}
  ]
 }

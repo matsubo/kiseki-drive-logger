@@ -354,9 +354,12 @@ class CameraTests(unittest.TestCase):
         removed = json.loads(REMOVED_CAMERAS.read_text(encoding="utf-8"))
         for site in removed["removed"]:
             self.assertIn(site["osm"], nodes)
-            self.assertLessEqual(set(site["sources"]), set(removed["_sources"]))
+            sources = [removed["_sources"][name] for name in site["sources"]]
+            # A publication, or two drivers: one post alone does not silence a camera.
+            self.assertTrue(any(source["by"] != "運転者の投稿" for source in sources) or len(sources) >= 2, site)
         self.assertEqual(starts(nodes["n612807214"]), 0)  # Matsuyama Expressway: reported as taken down.
-        self.assertEqual(starts(nodes["n2552533081"]), 1)  # In doubt: goes on.
+        self.assertEqual(starts(nodes["n2552533081"]), 0)  # Kyoto, Route 9: the same.
+        self.assertEqual(starts(nodes["n3999960984"]), 1)  # One post says it is gone: goes on.
         self.assertEqual(starts(sites["okinawa-up-19.4"]), 1)  # Beside n14295474054.
         self.assertEqual(starts(sites["meishin-up-imasu"]), 1)
 
