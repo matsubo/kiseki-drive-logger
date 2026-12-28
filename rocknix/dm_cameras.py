@@ -11,6 +11,7 @@ _OUTER_M = 2000
 _REARM_M = _OUTER_M + 100  # don't start again on GNSS jitter across the outer radius
 _SITE_M = 15  # adjacent devices can swap nearest on a single GNSS fix
 _SAME_M = 150  # A camera this near one of an earlier list, on the same carriageway, is that one.
+_TURNED_DEG = 30  # Between two lists: room for a bend. More, and a car that was warned may not be.
 # A warning starts at 10 km/h within 30° of the heading and 2000 m; once shown it holds down to
 # 5 km/h, out to 40° and 2100 m, so crawling or GNSS jitter near a limit does not toggle it.
 _START_KMH, _HOLD_KMH = 10, 5
@@ -232,12 +233,12 @@ def join(osm, own, removed, go_on=lambda: None) -> list[tuple]:
 
 def missed(before, now, go_on=lambda: None) -> int:
     """At how many of the places `before` those of `now` would not warn the same way: gone, moved by more than _SAME_M, or
-    turned by more than 45 degrees. A place with two headings needs both, and one without any warns whoever comes."""
+    turned by more than _TURNED_DEG. A place with two headings needs both, and one without any warns whoever comes."""
     count = 0
     for lat, lon, ways, _ in before:
         go_on()
         there = [other[2] for other in now if _near((lat, lon), other)]
-        if not (all(any(not others or any(_angle(way, other) <= 45 for other in others) for others in there) for way in ways)
+        if not (all(any(not others or any(_angle(way, other) <= _TURNED_DEG for other in others) for others in there) for way in ways)
                 if ways else () in there):
             count += 1
     return count

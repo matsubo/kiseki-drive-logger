@@ -496,7 +496,7 @@ class DataTest(unittest.TestCase):
             entry['geometry']['coordinates'], entry['id'] = [139 + i / 80, 40], f'other-{i}'
 
         def turned(entry, i):
-            entry['properties']['directions'] = [{'degrees': 46}]
+            entry['properties']['directions'] = [{'degrees': 31}]
 
         def one_way_lost(entry, i):
             entry['properties']['directions'] = [{'degrees': 180}]
@@ -522,7 +522,7 @@ class DataTest(unittest.TestCase):
     def test_what_only_adds_or_renames_is_taken(self):
         self.web.osm = [camera(f'n{i}', i, ways=() if i % 2 else (0,)) for i in range(70)]
         self.release('2026-12-01')
-        for ways in ((0, 180), (315,), ()):  # A second one; within 45 degrees; none any more: it warns both ways.
+        for ways in ((0, 180), (330,), ()):  # A second one; within 30 degrees; none any more: it warns both ways.
             with self.subTest(ways=ways):
                 self.web.osm, self.asked = [camera(f'n{i}', i, ways=() if i % 2 else ways) for i in range(70)], {}
                 self.assertNotIn('not taken', self.take())
