@@ -1,0 +1,12 @@
+{
+  "versions": {
+    "cameras-osm": "c155a22adc68da1b66e77a01ffa3f1e020a0dc8040a8a9f8738878071375b789",
+    "cameras-own": "06aa06066ca5d4304166803c50ec496ea907827839e37ab4b958a32947fcf8dd",
+    "cameras-removed": "3ec12dfb230e8f4b71619dd031d1a3427df1092bafe2c099f718037dd51108af",
+    "roads-jp": "47be8715cd30d94ad32cffdb2d4f246b740d3cf1008ee4e2a92864d9449412a9"
+  },
+  "updated": {
+    "cameras": "2026-12-28",
+    "roads": "2026-12-23"
+  }
+}

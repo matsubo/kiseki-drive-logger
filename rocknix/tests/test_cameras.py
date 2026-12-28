@@ -10,18 +10,20 @@ from unittest.mock import PropertyMock, patch
 
 from dm_cameras import (
     CameraAlerts, CameraBeeps, CameraLights, SCREEN_MAX_HZ, STEADY_M, STROBE_MAX_HZ,
-    beep_interval, flash_period, speeding, strobe_hz,
+    beep_interval, flash_period, join, speeding, strobe_hz,
 )
+from dm_data import released
 
 NORTH = lambda metres: 35 - metres / 111195  # A fix this far south of a camera at 35° N, 139° E.
 
 
+def place(lat, lon, directions=(), maxspeed=None):
+    return lat, lon, directions, maxspeed
+
+
 class CameraTests(unittest.TestCase):
     def alerts(self, *cameras):
-        with TemporaryDirectory() as tmp:
-            path = Path(tmp) / "cameras.json"
-            path.write_text(json.dumps({"cameras": cameras}))
-            return CameraAlerts(path)
+        return CameraAlerts([place(**camera) for camera in cameras])
 
     def street(self):
         """The app on STREET with a 3D fix, without network or sensors."""
@@ -124,7 +126,7 @@ class CameraTests(unittest.TestCase):
 
     def test_unconfirmed_camera_facing_does_not_filter_either_approach(self):
         # n2468464665 has direction=-73 but no enforcement approach or one-way.
-        update = CameraAlerts(Path(__file__).resolve().parents[1] / "cameras.json").update
+        update = CameraAlerts(join(released("cameras").content[0], [], ())).update
         self.assertEqual(update(35.7840312, 139.3102509, 90, 35)[:3], (361, None, True))
         self.assertIsNone(update(35.7840312, 139.3102509, 270, 35))
         self.assertEqual(update(35.7840312, 139.3182509, 270, 35)[:3], (361, None, True))
@@ -132,7 +134,7 @@ class CameraTests(unittest.TestCase):
     def test_adjacent_devices_do_not_repeat_the_start_beep_when_nearest_changes(self):
         # n12026047409–12 span 11 m. A few metres of lateral jitter switch the
         # nearest device, but this is still a single approach.
-        update = CameraAlerts(Path(__file__).resolve().parents[1] / "cameras.json").update
+        update = CameraAlerts(join(released("cameras").content[0], [], ())).update
         self.assertTrue(update(34.7759350, 135.3902399, 36, 35)[2])
         self.assertFalse(update(34.7759200, 135.3902600, 36, 35)[2])
         self.assertFalse(update(34.7777126, 135.3919210, 36, 35)[2])
@@ -216,48 +218,51 @@ class CameraTests(unittest.TestCase):
         self.assertTrue(update(35.005, 139, 180, 40)[2])
 
     def test_heading_and_camera_direction_are_independent(self):
-        update = self.alerts({"lat": 35, "lon": 139, "direction": 45}).update
+        update = self.alerts({"lat": 35, "lon": 139, "directions": (45,)}).update
         self.assertIsNone(update(34.996, 139, 359, 40))  # 46° from direction
         self.assertIsNone(update(34.996, 139, 31, 40))   # 31° from bearing
         self.assertTrue(update(34.996, 139, 0, 40)[2])
         self.assertFalse(update(34.996, 139, 30, 40)[2])
 
-    def test_multiple_and_negative_osm_bearings(self):
-        for tag in ("-90", "E;W"):
-            with self.subTest(direction=tag):
-                update = self.alerts({"lat": 35, "lon": 139, "direction": tag}).update
+    def test_a_camera_for_one_or_for_both_ways(self):
+        for ways in ((270,), (90, 270)):
+            with self.subTest(ways=ways):
+                update = self.alerts({"lat": 35, "lon": 139, "directions": ways}).update
                 self.assertIsNone(update(34.998, 139, 0, 40))
                 self.assertTrue(update(35, 139.003, 270, 40)[2])
-                self.assertEqual(update(35, 138.997, 90, 40) is not None, tag == "E;W")
-
-    def lists(self, *lists):
-        """The alerts of several lists of cameras, the first one going before the others."""
-        with TemporaryDirectory() as tmp:
-            paths = [Path(tmp) / f"{i}.json" for i in range(len(lists))]
-            for path, cameras in zip(paths, lists):
-                path.write_text(json.dumps({"cameras": cameras}))
-            return CameraAlerts(*paths)
+                self.assertEqual(update(35, 138.997, 90, 40) is not None, len(ways) == 2)
 
     def test_a_camera_in_both_lists_on_the_same_carriageway_warns_once(self):
         north = lambda metres: {"lat": 35 + metres / 111195, "lon": 139}
         for first, second, count in (
-            ({"direction": 0, "maxspeed": 80}, {"direction": 10} | north(140), 1),
-            ({"maxspeed": 80}, {"direction": 0} | north(-140), 1),  # A heading nobody confirmed: the same site.
-            ({"direction": 0, "maxspeed": 80}, {"direction": 0} | north(160), 2),
-            ({"direction": 180, "maxspeed": 80}, {"direction": 0} | north(10), 2),  # The opposite carriageway.
+            ({"directions": (0,), "maxspeed": 80}, {"directions": (10,)} | north(140), 1),
+            ({"maxspeed": 80}, {"directions": (0,)} | north(-140), 1),  # A heading nobody confirmed: the same site.
+            ({"directions": (0,), "maxspeed": 80}, {"directions": (0,)} | north(160), 2),
+            ({"directions": (180,), "maxspeed": 80}, {"directions": (0,)} | north(10), 2),  # The opposite carriageway.
         ):
             with self.subTest(first=first, second=second):
-                alerts = self.lists([north(0) | first], [second])
+                alerts = CameraAlerts(join([("n1", place(**north(0) | first))], [place(**second)], set()))
                 self.assertEqual(alerts.count, count)
                 starts = sum(bool((shown := alerts.update(NORTH(metres), 139, 0, 90)) and shown[2])
                              for metres in range(1900, -300, -25))
-                self.assertEqual(starts, 1 if count == 1 or first["direction"] else 2)
+                self.assertEqual(starts, 1 if count == 1 or first["directions"] == (180,) else 2)
+
+    def test_our_own_list_gives_its_limit_only_where_the_heading_is_known(self):
+        for ways, limit, ours, shown in (((0,), None, 80, 80), ((0,), 60, 80, 60), ((), None, 80, None),
+                                         ((0, 180), None, 80, None), ((0,), None, None, None)):
+            with self.subTest(ways=ways, limit=limit, ours=ours):
+                rows = join([("n1", (35, 139, ways, limit))], [(35, 139, (0,), ours)], set())
+                self.assertEqual([row[3] for row in rows], [shown])
+
+    def test_a_removed_camera_is_silent_and_no_other(self):
+        osm = [("n1", (35, 139, (), None)), ("n2", (35, 139.1, (), None)), (None, (35, 139.2, (), None))]
+        self.assertEqual([row[1] for row in join(osm, [], {"n1", "n404"})], [139.1, 139.2])
+        self.assertEqual(len(join(osm, [(35, 139, (0,), None)], {"n1"})), 3)  # A new one where the old one stood.
 
     def test_our_own_list_warns_on_its_carriageway_only(self):
         # Shin-Tomei, down, 140.5: not in OpenStreetMap. 1 km before it, heading 223°, and the other way.
-        here = Path(__file__).resolve().parents[1]
-        osm = CameraAlerts(here / "cameras.json")
-        both = CameraAlerts(here / "cameras.json", here / "cameras-own.json")
+        lists = released("cameras").content
+        osm, both = CameraAlerts(join(lists[0], [], ())), CameraAlerts(join(lists[0], lists[1], ()))
         lat, lon = 34.90121 + .731 / 111.195, 138.24494 + .682 / (111.195 * math.cos(math.radians(34.9)))
         self.assertIsNone(osm.update(lat, lon, 223, 100))
         metres, limit, start, _ = both.update(lat, lon, 223, 100)
@@ -265,115 +270,38 @@ class CameraTests(unittest.TestCase):
         self.assertEqual((limit, start), (120, True))
         self.assertGreater(both.count, osm.count)
 
-    def test_a_list_that_is_gone_or_broken_leaves_the_other_one(self):
-        good = json.dumps({"cameras": [{"lat": 35, "lon": 139}]})
-        with TemporaryDirectory() as tmp:
-            first, second = Path(tmp) / "first.json", Path(tmp) / "second.json"
-            for broken in (None, b"", b"\xff\xfe", b'{"cameras": [{"lat": 35,', b"[]", b'{"cameras": null}',
-                           b'{"cameras": [{"lat": 36}]}', b'{"cameras": [{"lat": 36, "lon": "x"}]}',
-                           b'{"cameras": [{"lat": 36, "lon": 139}, 5]}',
-                           b'{"cameras": [{"lat": 36, "lon": 139, "maxspeed": "80"}]}'):
-                for bad, whole in ((first, second), (second, first)):
-                    with self.subTest(broken=broken, bad=bad.name):
-                        whole.write_text(good)
-                        bad.unlink(missing_ok=True)
-                        if broken is not None:
-                            bad.write_bytes(broken)
-                        alerts = CameraAlerts(first, second)
-                        self.assertEqual((alerts.count, [name for name, _ in alerts.unread]), (1, [bad.name]))
-                        self.assertTrue(alerts.update(NORTH(900), 139, 0, 60)[2])
-            alerts = CameraAlerts(Path(tmp) / "none.json")
-            self.assertEqual((alerts.count, alerts.update(35, 139, 0, 60)), (0, None))
-        self.assertEqual(self.alerts({"lat": 35, "lon": 139}).unread, [])
-
-    def test_a_removed_camera_is_silent_and_no_other(self):
-        gone = {"osm": "n1", "lat": 35, "lon": 139}
-        beside = {"osm": "n2", "lat": 35, "lon": 139.1}
-        ours = {"id": "ours", "lat": 35, "lon": 139, "direction": 0}
-        with TemporaryDirectory() as tmp:
-            osm, own, removed = (Path(tmp) / name for name in ("osm.json", "own.json", "removed.json"))
-            osm.write_text(json.dumps({"cameras": [gone, beside]}))
-            own.write_text(json.dumps({"cameras": []}))
-            removed.write_text(json.dumps({"removed": [{"osm": "n1"}, {"osm": "n404"}]}))  # One of them unknown.
-            alerts = CameraAlerts(osm, own, removed=removed)
-            self.assertEqual((alerts.count, alerts.unread, alerts.removed_error), (1, [], None))
-            self.assertIsNone(alerts.update(NORTH(900), 139, 0, 60))
-            self.assertTrue(alerts.update(NORTH(900), 139.1, 0, 60)[2])
-            own.write_text(json.dumps({"cameras": [ours]}))  # A new one where the old one stood.
-            alerts = CameraAlerts(osm, own, removed=removed)
-            self.assertTrue(alerts.update(NORTH(900), 139, 0, 60)[2])
-
-    def test_without_a_whole_list_of_the_removed_every_camera_warns(self):
-        with TemporaryDirectory() as tmp:
-            osm, removed = Path(tmp) / "osm.json", Path(tmp) / "removed.json"
-            osm.write_text(json.dumps({"cameras": [{"osm": "n1", "lat": 35, "lon": 139}]}))
-            for broken in (None, b"", b"\xff\xfe", b'{"removed": [{"osm": "n1"', b"[]", b'{"removed": null}',
-                           b'{"removed": [{"osm": "n1"}, {}]}', b'{"removed": [{"osm": "n1"}, 5]}',
-                           b'{"removed": [{"osm": "n1"}, {"osm": []}]}'):
-                with self.subTest(broken=broken):
-                    removed.unlink(missing_ok=True)
-                    if broken is not None:
-                        removed.write_bytes(broken)
-                    alerts = CameraAlerts(osm, removed=removed)
-                    self.assertTrue(alerts.update(NORTH(900), 139, 0, 60)[2])
-                    self.assertEqual(alerts.unread, [])
-                    self.assertIsNotNone(alerts.removed_error)
-
-    def test_the_app_starts_without_the_list_of_the_removed(self):
-        import drive_mode_ui
-
-        with patch.object(drive_mode_ui, "REMOVED_CAMERAS", Path("gone") / "cameras-removed.json"), \
-                patch("builtins.print") as log:
-            ui = self.street()
-        self.addCleanup(ui.history.close)
-        self.assertGreater(ui.cameras.count, 0)
-        self.assertIsNone(ui.untold)  # All lists of cameras are there: nothing to tell the driver.
-        self.assertTrue(any("cameras-removed.json" in str(call.args[0]) for call in log.call_args_list if call.args))
-
-    def test_a_camera_in_a_tunnel_does_not_warn_the_road_above(self):
-        alerts = self.alerts({"lat": 35, "lon": 139, "direction": 0, "in_tunnel": True},
-                             {"lat": 35, "lon": 139.1, "direction": 0, "proof": "one", "place": "大橋の手前"})
-        self.assertIsNone(alerts.update(NORTH(900), 139, 0, 60))
-        self.assertTrue(alerts.update(NORTH(900), 139.1, 0, 60)[2])
-
     def test_the_lists_of_the_release_together(self):
-        from drive_mode_ui import CAMERA_LISTS, REMOVED_CAMERAS
+        """An approach for each kind of entry, by ids that the master keeps."""
+        lists = released("cameras")
+        alerts = CameraAlerts(lists.places)
+        entries = {entry["id"]: entry for name in ("cameras-osm", "cameras-own")
+                   for entry in json.loads(lists.files[name])["features"]}
 
-        alerts = CameraAlerts(*CAMERA_LISTS, removed=REMOVED_CAMERAS)
-        osm, own = (json.loads(path.read_text(encoding="utf-8"))["cameras"] for path in CAMERA_LISTS)
-        nodes, sites = {c["osm"]: c for c in osm}, {c["id"]: c for c in own}
-
-        def starts(camera):
+        def starts(name):
             """How often a warning starts from 1900 m before the camera to 300 m past it, straight on."""
-            heading = float(str(camera["direction"]).split(";")[0])
-            north, east = math.cos(math.radians(heading)), math.sin(math.radians(heading))
-            shown = (alerts.update(camera["lat"] - metres * north / 111195, camera["lon"] - metres * east / (
-                111195 * math.cos(math.radians(camera["lat"]))), heading, 80) for metres in range(1900, -300, -20))
+            lon, lat = entries[name]["geometry"]["coordinates"]
+            heading = math.radians(entries[name]["properties"]["directions"][0]["degrees"])
+            shown = (alerts.update(lat - metres * math.cos(heading) / 111195, lon - metres * math.sin(heading) / (
+                111195 * math.cos(math.radians(lat))), math.degrees(heading), 80) for metres in range(1900, -300, -20))
             return sum(bool(warning and warning[2]) for warning in shown)
 
-        removed = json.loads(REMOVED_CAMERAS.read_text(encoding="utf-8"))
-        for site in removed["removed"]:
-            self.assertIn(site["osm"], nodes)
-            sources = [removed["_sources"][name] for name in site["sources"]]
-            # A publication, or two drivers: one post alone does not silence a camera.
-            self.assertTrue(any(source["by"] != "運転者の投稿" for source in sources) or len(sources) >= 2, site)
-        self.assertEqual(starts(nodes["n612807214"]), 0)  # Matsuyama Expressway: reported as taken down.
-        self.assertEqual(starts(nodes["n2552533081"]), 0)  # Kyoto, Route 9: the same.
-        self.assertEqual(starts(nodes["n3999960984"]), 1)  # One post says it is gone: goes on.
-        self.assertEqual(starts(sites["okinawa-up-19.4"]), 1)  # Beside n14295474054.
-        self.assertEqual(starts(sites["meishin-up-imasu"]), 1)
+        self.assertEqual(starts("n612807214"), 0)  # Matsuyama Expressway: reported as taken down.
+        self.assertEqual(starts("n2552533081"), 0)  # Kyoto, Route 9: the same.
+        self.assertEqual(starts("n3999960984"), 1)  # One post says it is gone: goes on.
+        self.assertEqual(starts("okinawa-up-19.4"), 1)  # Beside n14295474054.
+        self.assertEqual(starts("meishin-up-imasu"), 1)
 
     def test_the_app_starts_without_a_list_and_says_so_once(self):
+        import dm_data
         import drive_mode_ui
 
-        here = Path(drive_mode_ui.__file__).parent
-        for missing, words in ((("cameras-own.json",), "一部"), (("cameras.json", "cameras-own.json"), "出ません")):
+        for missing, words in ((("cameras-own.json",), "一部"), (("cameras.json", "cameras-own.json"), "出ません"),
+                               (("cameras-removed.json",), None)):  # Without that one more warn: nothing to tell him.
             with self.subTest(missing=missing), TemporaryDirectory() as tmp:
-                for name in {"cameras.json", "cameras-own.json"} - set(missing):
-                    (Path(tmp) / name).write_bytes((here / name).read_bytes())
-                with patch.object(drive_mode_ui, "CAMERA_LISTS", [Path(tmp) / name for name in
-                                                                  ("cameras.json", "cameras-own.json")]), \
-                        patch("builtins.print") as log:
+                for path in dm_data.HERE.glob("*.json"):
+                    if path.name not in missing:
+                        (Path(tmp) / path.name).write_bytes(path.read_bytes())
+                with patch.object(dm_data, "HERE", Path(tmp)), patch("builtins.print") as log:
                     ui = self.street()  # Without the words of the start, which go first.
                 self.addCleanup(ui.history.close)
                 lines = [str(call.args[0]) for call in log.call_args_list if call.args]
@@ -384,44 +312,15 @@ class CameraTests(unittest.TestCase):
                         ui.render()
                     if ui.notice and (not said or said[-1] is not ui.notice):
                         said.append(ui.notice)
-                self.assertEqual([notice.title for notice in said], ["一覧を読めません"])
-                self.assertIn(words, said[0].detail)
-
-    def test_every_site_of_our_own_list_has_its_proof(self):
-        own = json.loads((Path(__file__).resolve().parents[1] / "cameras-own.json").read_text(encoding="utf-8"))
-        official = {"kyoto-police"}
-        # Articles and films by one man, and two papers of one publisher, count as one.
-        one = {"くるまのニュース": "A", "くるまのニュースの筆者の動画": "A", "ベストカー": "A", "Motor-Fan": "B", "clicccar": "B"}
-
-        def writer(name):
-            source = own["_sources"][name]
-            if name == "bestcar-2014":  # Not by him.
-                return name
-            return one.get(source["by"]) or source["url"].split("/blog/")[0].split("/spot/")[0]
-
-        for site in own["cameras"]:
-            with self.subTest(site=site["id"]):
-                newest = max(own["_sources"][name]["date"] for name in site["sources"])
-                self.assertEqual(site["last_seen"], newest)
-                self.assertGreaterEqual(newest, "2022")
-                if "place_seen" in site:  # One of its sources, and older than the newest.
-                    self.assertIn(site["place_seen"], {own["_sources"][name]["date"] for name in site["sources"]})
-                    self.assertLess(site["place_seen"], newest)
-                if site.get("proof") == "one":
-                    self.assertEqual(len({writer(name) for name in site["sources"]}), 1)
-                    self.assertGreaterEqual(newest, "2024")
-                else:
-                    self.assertTrue(len({writer(name) for name in site["sources"]}) >= 2 or
-                                    official & set(site["sources"]))
-                self.assertTrue("kp" in site or site["place"])
-                self.assertLessEqual(site["error_m"], 150 if "kp" in site and not site.get("in_tunnel") else 250)
-                self.assertIn("direction", site)
+                self.assertEqual([notice.title for notice in said], ["一覧を読めません"] if words else [])
+                if words:
+                    self.assertIn(words, said[0].detail)
 
     def test_nearest_eligible_camera_and_next_after_passing(self):
         alerts = self.alerts(
             {"lat": 35, "lon": 139.005, "maxspeed": 80},
             {"lat": 35, "lon": 139.002, "maxspeed": 50},
-            {"lat": 35, "lon": 139.001, "direction": 270},
+            {"lat": 35, "lon": 139.001, "directions": (270,)},
         )
         self.assertEqual(alerts.count, 3)
         metres, limit, beep, _ = alerts.update(35, 139, 90, 40)

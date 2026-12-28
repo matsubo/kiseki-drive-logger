@@ -34,7 +34,7 @@ uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.
 
 | Folder | What is in it |
 |---|---|
-| `rocknix/` | The app, its data and its tests |
+| `rocknix/` | The app, its data and its tests. The master of the speed cameras and public roads is [KISEKI Web](https://kiseki.teraren.com/api/v1/data): the files here are copies, made by `deploy/rocknix/take_master.py` |
 | `src/glt/`, `tests/` | Parts that the app shares with older tools for a computer, those tools, and their tests |
 | `deploy/rocknix/` | Start script, the ZIP, the recipe of the Python that comes with the app, and [how a version goes out](docs/release.md) |
 | `site/`, `deploy/site/` | The website, and what brings it to its server |

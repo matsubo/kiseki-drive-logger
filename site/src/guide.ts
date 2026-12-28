@@ -292,7 +292,7 @@ const ja: Guide = {
             [`もう一度 ${keys('A')} を押して、入れます。`, `${keys('X')} で 1 つ前の版に戻せます。`],
           ],
         },
-        '新しい版が勝手に入ることはありません。入れるのは、署名を確かめられた版だけです。新しい版を確かめる時に、本体は自分の番号も、版も、走行も送りません。',
+        '新しい版が勝手に入ることはありません。入れるのは、署名を確かめられた版だけです。新しい版を確かめる時に、本体は自分の番号も、版も、走行も送りません。同じ時に、オービスと公道の新しいデータがあれば KISEKI Web から受け取り、次の起動から使います。',
         {
           more: '新しい ZIP で、手で更新する', id: 'again',
           blocks: [
@@ -582,7 +582,7 @@ const en: Guide = {
             [`Press ${keys('A')} again to install it.`, `${keys('X')} goes back to the version before.`],
           ],
         },
-        'Nothing is installed without your press, and only versions with a valid signature. When it checks for one, the handheld sends no ID, no version and no drive.',
+        'Nothing is installed without your press, and only versions with a valid signature. When it checks for one, the handheld sends no ID, no version and no drive. At the same time it receives new data on speed cameras and public roads from KISEKI Web, if there is any, and uses it from the next start.',
         {
           more: 'Update by hand with a newer ZIP', id: 'again',
           blocks: [

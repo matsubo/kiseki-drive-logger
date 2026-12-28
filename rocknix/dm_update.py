@@ -18,6 +18,7 @@ from threading import Event, Lock, Thread
 import time
 from urllib.parse import urljoin
 
+import dm_data
 import dm_device
 from dm_release import NAME, Broken, Home, Package, digest_of, named_runtime
 from dm_version import DIGEST, ON_TRIAL, SERIAL, VERSION
@@ -137,6 +138,14 @@ def read_offer(raw, identity, floor):
         raise Refused(CONTENTS) from exc
 
 
+def opened(url, **headers):
+    """User-Agent: only the name of the app, the same for everybody. Without any, the network before the site may refuse
+    the request."""
+    from urllib.request import Request, urlopen  # Seldom needed: not at the start of the app.
+
+    return urlopen(Request(url, headers={'User-Agent': 'kiseki-linux', **headers}), timeout=TIMEOUT)
+
+
 class Site:
     """The files of the site, checked, onto the card. Every call runs on a worker, never on the screen's thread."""
 
@@ -144,15 +153,8 @@ class Site:
         self.home, self.stop = home, stop or Event()
         self.progress = progress or (lambda done, whole: None)
 
-    def _open(self, url, **headers):
-        """User-Agent: only the name of the app, the same for everybody. Without any, the network before the site
-        may refuse the request."""
-        from urllib.request import Request, urlopen  # Seldom needed: not at the start of the app.
-
-        return urlopen(Request(url, headers={'User-Agent': 'kiseki-linux', **headers}), timeout=TIMEOUT)
-
     def _short(self, url):
-        with self._open(url) as reply:
+        with opened(url) as reply:
             data = reply.read(LONGEST + 1)
         if len(data) > LONGEST:
             raise Refused(CONTENTS)
@@ -258,7 +260,7 @@ class Site:
     def _append(self, part, out, before, whole):
         have = out.tell()
         try:
-            reply = self._open(part.url, **({'Range': f'bytes={have}-'} if have else {}))
+            reply = opened(part.url, **({'Range': f'bytes={have}-'} if have else {}))
         except (OSError, ValueError) as exc:
             if getattr(exc, 'code', None) == 416:
                 out.truncate(0)
@@ -304,7 +306,7 @@ class Updates:
         self.free = False  # Parked and not recording: only then the site is asked by itself.
         self._kept = self._load()
         self._job, self._stop = None, Event()  # What he asked for: 'ask' or an Offer; and its end.
-        self._own = Event()  # The end of a question by itself.
+        self._own = Event()  # The end of a question by itself, and of new data.
         self._due, self._failures = 0.0, 0
         self._wake, self._quit, self._lock = Event(), Event(), Lock()
         self._thread = None
@@ -367,6 +369,7 @@ class Updates:
         with self._lock:
             self._stop.set()
             self._stop, self._job = Event(), job
+            self._own.set()  # What he asks for goes before what the app does by itself.
             self.state, self.trouble = state, ''
         self._wake.set()
 
@@ -401,9 +404,10 @@ class Updates:
                     continue
                 self._own = Event()
                 job, stop = 'ask', self._own
-            state, trouble = 'idle', ''
+            state, trouble, answered = 'idle', '', False
             try:
                 state = self._work(job, stop)
+                answered = state == 'idle'
             except InterruptedError:
                 pass
             except Refused as exc:
@@ -412,13 +416,34 @@ class Updates:
                 print(f'Update: unexpected {type(exc).__name__}', flush=True)
                 trouble = CONTENTS
             if trouble:
-                self._due = time.monotonic() + min(AGAIN, 60 << self._failures)  # Wi-Fi comes up after the app.
-                self._failures = min(5, self._failures + 1)
+                self._later()
             with self._lock:
                 if not by_itself and stop is self._stop and not stop.is_set():
                     self.state, self.trouble = state, trouble
             if trouble and not (by_itself and trouble == NETWORK):
                 print(f'Update: {self._reason(trouble)}', flush=True)
+            if answered:
+                self._data()
+
+    def _later(self):
+        self._due = time.monotonic() + min(AGAIN, 60 << self._failures)  # Wi-Fi comes up after the app.
+        self._failures = min(5, self._failures + 1)
+
+    def _data(self):
+        """Once the site has answered: cameras and roads (dm_data), for the next start. The screen shows nothing of it."""
+        self._own = stop = Event()
+        try:
+            if not self.free or self._job is not None:  # Looked at after the line above: later, `stop` is set.
+                raise InterruptedError
+            self.remember(data=dm_data.take(self.file.parent / 'data', opened, stop, self.kept('data') or {}))
+            self._failures = 0
+        except InterruptedError:
+            self._due = 0.0  # Again, with the question before it, as soon as he has parked and records nothing.
+        except dm_data.Refused as exc:
+            print(f'Data: {exc}', flush=True)
+            self._later()
+        except Exception as exc:  # noqa: BLE001 - its type only, as above.
+            print(f'Data: unexpected {type(exc).__name__}', flush=True)
 
     @staticmethod
     def _reason(trouble):
@@ -427,7 +452,7 @@ class Updates:
     def _work(self, job, stop):
         site = Site(self.home, stop, lambda *received: setattr(self, 'received', received))
         offer = site.offer(self.floor)
-        self._due, self._failures = time.monotonic() + DAILY, 0
+        self._due = time.monotonic() + DAILY
         self.remember(serial=offer.serial)
         self.size = sum(part.size for part in site.missing(offer))
         self.offer = None if offer.app == DIGEST else offer

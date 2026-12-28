@@ -34,7 +34,7 @@ uv run --no-project --python 3.14 --with pygame-ce==2.5.8 python -B tests/quick.
 
 | フォルダー | 中身 |
 |---|---|
-| `rocknix/` | アプリ、そのデータとテスト |
+| `rocknix/` | アプリ、そのデータとテスト。オービスと公道のデータの元は [KISEKI Web](https://kiseki.teraren.com/api/v1/data) にあり、ここにあるのは `deploy/rocknix/take_master.py` で作ったコピーです |
 | `src/glt/`、`tests/` | アプリが PC 用の古い道具と一緒に使う部分、その道具とテスト |
 | `deploy/rocknix/` | 起動スクリプト、ZIP、アプリと一緒に配る Python の作り方、[版の出し方](docs/release.md)（英語） |
 | `site/`、`deploy/site/` | サイトと、サイトをサーバーに届ける仕組み |

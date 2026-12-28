@@ -18,6 +18,7 @@ from unittest.mock import patch
 import warnings
 import zipfile
 
+import dm_data
 import dm_device
 import dm_install
 from dm_release import APP, NONE, Home, Package
@@ -92,7 +93,7 @@ class World(unittest.TestCase):
         for name in ('usual', 'spare', 'foreign'):
             subprocess.run([OPENSSL, 'genpkey', '-algorithm', 'ed25519', '-out', self.root / name], check=True)
             subprocess.run([OPENSSL, 'pkey', '-in', self.root / name, '-pubout', '-out', self.root / f'{name}.pem'], check=True)
-        for owner, name, value in ((dm_update, 'SITE', site), (dm_update, 'STABLE', site + 'v1/stable.json'),
+        for owner, name, value in ((dm_update, 'SITE', site), (dm_update, 'STABLE', site + 'v1/stable.json'), (dm_data, 'MASTER', site),
                                    (dm_update, 'KEYS', (self.root / 'usual.pem', self.root / 'spare.pem')),
                                    (dm_update, 'DIGEST', RUNNING), (dm_update_panel, 'DIGEST', RUNNING), (dm_update, 'VERSION', '0.9.0'), (dm_update, 'SERIAL', 5), (dm_update, 'AGAIN_SIGNED', 0),
                                    (dm_device, 'OPENSSL', OPENSSL)):
@@ -280,6 +281,108 @@ class Fetching(World):
         self.publish(serial=8)
         with self.assertRaisesRegex(Refused, dm_update.OLDER):
             Updates(config, self.home.folder)._work('ask', threading.Event())
+
+
+class Data(World):
+    """Cameras and roads come by the same worker, after the same question, for the next start (dm_data)."""
+
+    def setUp(self):
+        super().setUp()
+        self.publish()
+        self.offer()
+        config = self.root / 'config'
+        config.mkdir()
+        self.updates = Updates(config, self.home.folder)
+        self.addCleanup(self.updates.close)
+
+    def offer(self, own=None):
+        """On KISEKI Web: what this release has, and one camera more of our own."""
+        kinds = {kind: dm_data.released(kind) for kind in dm_data.SETS}
+        own = own or json.loads(kinds['cameras'].files['cameras-own'])
+        own['features'].append(own['features'][0] | {'id': 'new', 'geometry': {'type': 'Point', 'coordinates': [141, 38]}})
+        raw = json.dumps(own).encode()
+        self.files['/api/v1/cameras/own'] = raw
+        lines = [{'id': name, 'url': dm_data.MASTER + 'api/v1/' + name, 'version': version, 'bytes': 9, 'count': 9, 'updated_on': '2099-01-02'}
+                 for found in kinds.values() for name, version in found.versions.items() if name != 'cameras-own']
+        lines.append({'id': 'cameras-own', 'url': dm_data.MASTER + 'api/v1/cameras/own', 'version': sha(raw), 'bytes': len(raw),
+                      'count': len(own['features']), 'updated_on': '2099-01-02'})
+        self.files['/api/v1/data'] = json.dumps({'datasets': lines}).encode()
+
+    def day(self, until, seconds=10):
+        """The worker till `until()`."""
+        self.updates._due = 0.0
+        worker = threading.Thread(target=self.updates._run)
+        worker.start()
+        end = time.monotonic() + seconds
+        while not until() and time.monotonic() < end:
+            time.sleep(.01)
+        self.updates.close()
+        worker.join()
+        self.updates._quit.clear()
+        self.assertTrue(until())
+
+    @property
+    def places(self):
+        return len(dm_data.current(self.root / 'config/data', 'cameras').places)
+
+    def test_they_are_asked_for_once_a_day_and_the_question_tells_nothing_of_him(self):
+        had = self.places
+        self.updates.free = True
+        self.day(lambda: self.updates.kept('data'))
+        self.assertEqual(self.places, had + 1)
+        self.assertGreater(self.updates._due - time.monotonic(), dm_update.DAILY - 60)
+        asked = [(path, headers) for path, headers in self.asked if path.startswith('/api')]
+        self.assertEqual([path for path, _ in asked], ['/api/v1/data', '/api/v1/cameras/own'])
+        for _, headers in asked:
+            self.assertEqual(headers.pop('Host'), dm_data.MASTER.split('/')[2])
+            self.assertEqual(headers, {'User-Agent': 'kiseki-linux', 'Accept-Encoding': 'identity', 'Connection': 'close'})
+
+    def test_never_while_he_records_or_drives_but_then_as_soon_as_he_has_parked(self):
+        had, real = self.places, dm_data.get
+
+        def drives_off(opened, url, *rest, **headers):
+            self.updates.free = False
+            self.updates.hush()
+            return real(opened, url, *rest, **headers)
+
+        self.updates.free = True
+        with patch.object(dm_data, 'get', drives_off):
+            self.day(lambda: not self.updates.free and self.updates._due == 0.0)
+        self.assertEqual((self.places, self.updates.kept('data')), (had, None))
+        self.updates.free = True
+        self.day(lambda: self.updates.kept('data'))
+        self.assertEqual(self.places, had + 1)
+
+    def test_what_he_asks_for_himself_goes_first(self):
+        real = dm_data.get
+
+        def pressed(opened, url, *rest, **headers):
+            with patch.object(dm_data, 'get', real):
+                if not self.updates._job:
+                    self.updates.ask()
+            return real(opened, url, *rest, **headers)
+
+        self.updates.free = True
+        with patch.object(dm_data, 'get', pressed):
+            self.day(lambda: sum(path == '/v1/stable.json' for path, _ in self.asked) >= 2)
+
+    def test_a_web_that_is_away_is_asked_again_less_and_less_often_and_the_screen_says_nothing(self):
+        del self.files['/api/v1/data']
+        waits = []
+        for tries in range(1, 8):
+            self.updates.free, self.updates._due = True, 0.0
+            self.day(lambda: self.updates._failures == min(5, tries) and 0 < self.updates._due - time.monotonic() <= dm_update.AGAIN)
+            waits.append(round((self.updates._due - time.monotonic()) / 60))
+        self.assertEqual(waits, [1, 2, 4, 8, 16, 30, 30])
+        self.assertEqual((self.updates.state, self.updates.trouble, self.updates.offer.version), ('idle', '', '0.9.1'))
+
+    def test_an_app_that_does_not_update_itself_asks_for_no_data(self):
+        with patch.object(dm_update, 'DIGEST', None):
+            updates = Updates(self.root / 'config', self.home.folder)
+        updates.free = True
+        updates.start()
+        self.assertIsNone(updates._thread)
+        self.assertEqual(self.asked, [])
 
 
 class Installing(World):

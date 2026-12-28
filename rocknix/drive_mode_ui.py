@@ -26,8 +26,9 @@ from pygame._sdl2 import controller
 
 from glt.display_idle import Inhibitor
 from dm_card import CardWatch, DiskLight
+import dm_data
 import dm_fault
-from dm_core import HERE, H, W, UNIT_CHOICES, T, Icon, conv_temp, fmt_drive
+from dm_core import H, W, UNIT_CHOICES, T, Icon, conv_temp, fmt_drive
 from dm_display import LIST_ROWS, Display
 from dm_drag import DragMeter
 from dm_imu import CAPTURE_S, STOPS, AutoZero, Capture, Leveling
@@ -184,9 +185,6 @@ FILES_NOTICE = Notice('記録ファイルも保存', '記録ファイルもそ�
 # driving is meant: the first warning then comes after REMIND_S.
 MOVING_KMH, MOVING_S, REMIND_S, PARKED_S = 10, 10, 60, 600
 DRIFT_KMH = 30  # From here on the car moves by the GPS, whatever an OBD that answers 0 says.
-# OpenStreetMap's, which goes before our own.
-CAMERA_LISTS = [HERE / 'cameras.json', HERE / 'cameras-own.json']
-REMOVED_CAMERAS = HERE / 'cameras-removed.json'  # In the first list, but taken down: no warning.
 # A circuit whose line passes this close (m) to the car is where it is: from its paddock, too.
 HERE_M = 300
 # While a recording waits for its card, or its clock is in doubt (dm_open): looked at this often (s).
@@ -362,14 +360,13 @@ class DriveModeUI:
         self.web.ghost = self.ghost
         self.web_session = None
         self.suspended = False
-        self.cameras = CameraAlerts(*CAMERA_LISTS, removed=REMOVED_CAMERAS)
+        places = dm_data.current(config_dir / 'data', 'cameras')  # Till the next start: `updater` only brings new ones.
+        self.data_of = places.updated
+        self.cameras = CameraAlerts(places.places)
         self.untold = None  # Words for when the notice of the start is gone.
-        for name, error in self.cameras.unread:
+        for name, error in places.unread:
             print(f'Cameras: {name} cannot be read ({dm_fault.where(error)}); {self.cameras.count} places', flush=True)
-        if self.cameras.removed_error:
-            print(f'Cameras: {REMOVED_CAMERAS.name} cannot be read ({dm_fault.where(self.cameras.removed_error)}); '
-                  'removed ones warn too', flush=True)
-        if self.cameras.unread:
+        if any(name != dm_data.FILES['cameras-removed'] for name, _ in places.unread):  # Without that one, more warn.
             self.untold = Notice('一覧を読めません', 'オービスの通知は一部だけ。入れ直しで直ります'
                                  if self.cameras.count else 'オービスの通知は出ません。入れ直しで直ります', T.warn, 8)
         self.camera = None

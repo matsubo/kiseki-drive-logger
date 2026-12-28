@@ -13,6 +13,16 @@
 
 If GitHub is away, the site goes on with what it has. The server holds no login and no key, and runs nothing that it fetches.
 
+## The data that goes with a version
+
+The speed cameras and the public roads have their master at KISEKI Web. Handhelds fetch it by themselves, once a day; a version brings a copy for the first start. Renew it before you raise `VERSION`:
+
+```bash
+python -B deploy/rocknix/take_master.py
+```
+
+It writes `rocknix/cameras*.json`, `rocknix/passes.json` and `rocknix/data.json`, and says how many places warn. Never edit these files by hand. Handhelds refuse data by which more than 5 % of the places in use, or more than 15 % of those of their version, would no longer warn. To take away that many, use `--fewer` and release a version. The circuits (`rocknix/courses.json`) are still kept here.
+
 ## What you may want to do
 
 | | |
