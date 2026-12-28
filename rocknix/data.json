@@ -1,12 +1,12 @@
 {
   "versions": {
     "cameras-osm": "c155a22adc68da1b66e77a01ffa3f1e020a0dc8040a8a9f8738878071375b789",
-    "cameras-own": "06aa06066ca5d4304166803c50ec496ea907827839e37ab4b958a32947fcf8dd",
+    "cameras-own": "f9ff3e98840270dddfe064a8099bea00a8308c6f5926ba70f2b1c9aed73d02c9",
     "cameras-removed": "3ec12dfb230e8f4b71619dd031d1a3427df1092bafe2c099f718037dd51108af",
-    "roads-jp": "2fbc8ac7e3a13dce9a4f565c7149ef9ec6cffc966889326de00e73aea1b0859a"
+    "roads-jp": "5ec1c09810310b1076c7e92bda6262f7fcf7e298da1521184e109d8f78405b49"
   },
   "updated": {
     "cameras": "2026-12-28",
-    "roads": "2026-12-23"
+    "roads": "2026-12-28"
   }
 }

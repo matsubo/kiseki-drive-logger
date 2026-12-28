@@ -11,6 +11,8 @@ fetch, and set.json tells their SHA-256. A folder gets its name only when all of
 """
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import date, timedelta
+from functools import partial
 import hashlib
 from http.client import HTTPException
 import json
@@ -37,13 +39,19 @@ FILES = {'cameras-osm': 'cameras.json', 'cameras-own': 'cameras-own.json', 'came
 LARGEST = {'cameras-osm': 2 << 20, 'cameras-own': 2 << 20, 'cameras-removed': 1 << 20, 'roads-jp': 4 << 20}  # Bytes.
 LONGEST = 1 << 16  # Of the answer at INDEX.
 JAPAN = (20, 46), (122, 154)
-# The least of what is in use that a new set must have: of the entries of each list, and of the places that warn. Many
-# small steps must not empty the list either: so much of what came with this release.
-ENTRIES, WARNED, WARNED_OF_RELEASE = .7, .95, .85
+MOST = 500  # Entries of a list, and points of a road and of all roads: comparing and reading more would hold up the start.
+MOST_POINTS, MOST_POINTS_IN_ALL = 3000, 40_000
+# The least of the entries of a list in use that a new one must have. Not of the removed: fewer of them warn more.
+ENTRIES = .7
+# What one step may do to the places that warn: so many of those in use may not warn the same way any more, and so many may
+# be new, which the next step can take back. Many small steps must not lead far away either: so many of the release's own.
+MISSED, GROWN, MISSED_OF_RELEASE = .05, .05, .15
 LIMITS = .8  # And of the places that tell a limit.
 ELSEWHERE, ELSEWHERE_M = .1, 1000  # At most so many places of one list may have moved by more than that.
 MOVED_M, LONGER = 500, .2  # An end of a road, and its length: more is another road.
-_DATE, _DIGEST = re.compile(r'\d{4}-\d\d-\d\d'), re.compile(r'[0-9a-f]{64}')
+_DATE, _DIGEST = re.compile(r'\d{4}-\d\d-\d\d', re.ASCII), re.compile(r'[0-9a-f]{64}')
+# Control characters, what turns the direction of writing, and halves of characters: no part of a name.
+_UNWRITABLE = re.compile('[\0-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ud800-\udfff]')
 
 
 class Refused(Exception):
@@ -96,11 +104,24 @@ def _entries(whole, key):
     return [entry for entry in whole[key] if isinstance(entry, dict)]
 
 
+def _few(entries):
+    if len(entries) > MOST:
+        raise ValueError(f'more than {MOST} entries')
+    return entries
+
+
+def _day(text):
+    """The date of 'YYYY-MM-DD', or ValueError."""
+    if not isinstance(text, str) or not _DATE.fullmatch(text):
+        raise ValueError('no date')
+    return date.fromisoformat(text)
+
+
 def _cameras(whole):
     """[(id, row for dm_cameras, properties)]. Only a bad position loses the place: without a good heading it warns both
     ways, without a good limit it warns without one."""
     found = []
-    for entry in _entries(whole, 'features'):
+    for entry in _few(_entries(whole, 'features')):
         geometry, told = entry.get('geometry'), entry.get('properties')
         point = _point(geometry.get('coordinates')) if isinstance(geometry, dict) else None
         if point is None or geometry.get('type') != 'Point' or not isinstance(told, dict):
@@ -120,12 +141,17 @@ def _places(whole):
 
 
 def _removed(whole):
-    return {entry['id'] for entry in _entries(whole, 'removed') if isinstance(entry.get('id'), str)}
+    return {entry['id'] for entry in _few(_entries(whole, 'removed')) if isinstance(entry.get('id'), str)}
 
 
 def _courses(whole):
     """The roads as dm_model takes them, out of passes.json."""
-    return _entries(whole, 'courses')
+    courses = _few(_entries(whole, 'courses'))
+    if sum(len(course['points']) for course in courses) > MOST_POINTS_IN_ALL:
+        raise ValueError(f'more than {MOST_POINTS_IN_ALL} points')
+    if any(_UNWRITABLE.search(text) for course in courses for text in course.values() if isinstance(text, str)):
+        raise ValueError('a name that cannot be written')
+    return courses
 
 
 _READ = {'cameras-osm': _places, 'cameras-own': _places, 'cameras-removed': _removed, 'roads-jp': _courses}
@@ -137,11 +163,12 @@ def read(name, raw):
     return _READ[name](json.loads(raw))
 
 
-def roads(whole, before):
+def roads(whole, before, go_on=lambda: None):
     """passes.json out of the Web's answer: the roads that it marks for the app, in its order. A road of `before` whose
     entry is bad, or which became another road, stays as it was; one that is not there any more refuses all."""
     known, courses = {road['id']: road for road in before}, []
     for entry in _entries(whole, 'features'):
+        go_on()
         told, name = entry.get('properties'), entry.get('id')
         if not isinstance(name, str) or not isinstance(told, dict) or told.get('in_app') is not True:
             continue
@@ -159,7 +186,7 @@ def roads(whole, before):
 
 def _road(name, geometry, told):
     line = geometry.get('coordinates') if isinstance(geometry, dict) and geometry.get('type') == 'LineString' else None
-    points = [_point(pair) for pair in line] if isinstance(line, list) else []
+    points = [_point(pair) for pair in line] if isinstance(line, list) and len(line) <= MOST_POINTS else []
     texts = {ours: told.get(theirs) for ours, theirs in (
         ('name', 'name_en'), ('name_ja', 'short_name'), ('prefecture', 'region'), ('road', 'road'), ('note', 'section'))}
     # A road where times could be taken is no public one: never by this way.
@@ -167,6 +194,8 @@ def _road(name, geometry, told):
             or not all(isinstance(text, str) and 0 < len(text) <= 100 for text in texts.values()) or '→' not in texts['note']):
         return None
     more = {key: told[key] for key in ('restriction', 'source') if isinstance(told.get(key), str) and told[key]}
+    if any(map(_UNWRITABLE.search, (name, *texts.values(), *more.values()))):
+        return None
     return {'id': name, 'kind': 'touge', 'public_road': True, **texts, **more, 'points': points}
 
 
@@ -201,8 +230,10 @@ def released(kind):
 
 
 def _open(path, kind):
-    """A received set. Raises unless every byte is what was put there."""
+    """A received set. Raises unless every byte is what was put there. Its day is not held against the clock, which may be
+    behind; that was done as it came."""
     about = json.loads((path / SET).read_bytes())
+    _day(about['updated'])
     files = {name: (path / FILES[name]).read_bytes() for name in SETS[kind]}
     for name, raw in files.items():
         if hashlib.sha256(raw).hexdigest() != about['files'][name]['sha256']:
@@ -228,7 +259,7 @@ def current(folder, kind):
     for _, path in _received(folder, kind):
         try:
             found = _open(path, kind)
-        except (OSError, ValueError, LookupError, TypeError) as error:
+        except Exception as error:  # noqa: BLE001 - whatever is wrong with what came: the app starts, with an older set.
             print(f'Data: {path.name} is not used: {type(error).__name__}', flush=True)
             continue
         if ours.unread or found.release == ours.digest or found.updated > ours.updated:
@@ -313,12 +344,18 @@ def offers(raw):
                  if isinstance(line, dict) and isinstance(line.get('id'), str) and line['id'] in FILES}
     except (ValueError, LookupError, TypeError, RecursionError) as error:
         raise Refused('no list of data') from error
+
+    def come(text):
+        """A real day, tomorrow at the latest: elsewhere it may have begun."""
+        with suppress(ValueError):
+            return _day(text) <= date.today() + timedelta(1)
+
     return {name: line for name, line in found.items() if (
         isinstance(line.get('url'), str) and line['url'].startswith(MASTER)
         and isinstance(line.get('version'), str) and _DIGEST.fullmatch(line['version'])
         and type(line.get('bytes')) is int and 0 < line['bytes'] <= LARGEST[name]
         and type(line.get('count')) is int
-        and isinstance(line.get('updated_on'), str) and _DATE.fullmatch(line['updated_on']))}
+        and come(line.get('updated_on')))}
 
 
 def receive(opened, line, stop):
@@ -347,17 +384,18 @@ def gather(opened, kind, offered, now, stop):
             continue
         files[name], whole = receive(opened, offered[name], stop)
         if name in ROADS:
-            files[name] = roads(whole, now.content[0])
+            files[name] = roads(whole, now.content[0], partial(_go_on, stop))
     try:
         return files, tuple(read(name, raw) for name, raw in files.items())
     except (ValueError, LookupError, TypeError, RecursionError) as error:
         raise Refused(f'{kind} have another form') from error
 
 
-def judge(kind, content, now, ours):
-    """Refuses a set with too few entries, by which too few places would warn or tell a limit, or whose places are elsewhere."""
+def judge(kind, content, now, ours, stop):
+    """Refuses a set with too few entries, by which places would not warn any more, whichever new ones come with it, by which
+    too many would be new, or by which too few would tell a limit."""
     for name, new, old in zip(SETS[kind], content, now.content):
-        if len(new) < ENTRIES * len(old):
+        if name != 'cameras-removed' and len(new) < ENTRIES * len(old):
             raise Refused(f'{name}: {len(new)} entries in place of {len(old)}')
         if kind == 'cameras' and name != 'cameras-removed':
             before = {key: place for key, place in old if key}
@@ -365,13 +403,16 @@ def judge(kind, content, now, ours):
             if sum(same) > ELSEWHERE * len(same):
                 raise Refused(f'{name}: {sum(same)} of {len(same)} places are elsewhere')
     if kind == 'cameras':
-        joined = [dm_cameras.join(*lists) for lists in (content, now.content, ours.content)]
-        known, had, _ = (sum(place[3] is not None for place in places) for places in joined)
+        go_on = partial(_go_on, stop)
+        new, used, brought = (dm_cameras.join(*lists, go_on) for lists in (content, now.content, ours.content))
+        known, had = (sum(place[3] is not None for place in places) for places in (new, used))
         if known < LIMITS * had:
             raise Refused(f'{known} places in place of {had} would tell a limit')
-        new, used, brought = map(len, joined)
-        if new < WARNED * used or new < WARNED_OF_RELEASE * brought:
-            raise Refused(f'{new} places would warn, {used} do, {brought} came with this release')
+        if not now.unread and len(new) > (1 + GROWN) * len(used):
+            raise Refused(f'{len(new)} places would warn, {len(used)} do')
+        for places, most, what in (used, MISSED, 'in use'), (brought, MISSED_OF_RELEASE, 'of this release'):
+            if (missed := dm_cameras.missed(places, new, go_on)) > most * len(places):
+                raise Refused(f'{missed} of {len(places)} places {what} would not warn the same way')
 
 
 def take(folder, opened, stop, asked):
@@ -389,13 +430,13 @@ def take(folder, opened, stop, asked):
     for kind, now in held.items():
         try:
             if missing := [name for name in SETS[kind] if name not in offered]:
-                raise Refused(f'{", ".join(missing)}: not offered')
+                raise Refused(f'{", ".join(missing)}: not offered', NEVER)  # Tomorrow the clock may be right.
             versions = {name: offered[name]['version'] for name in SETS[kind]}
             if versions == now.versions and not now.unread:
                 continue
             ours = released(kind)
             files, content = gather(opened, kind, offered, now, stop)
-            judge(kind, content, now, ours)
+            judge(kind, content, now, ours, stop)
             _put(folder, kind, files, versions, max(offered[name]['updated_on'] for name in versions), now, ours, stop)
             print(f'Data: {kind} of {max(offered[name]["updated_on"] for name in versions)} from the next start', flush=True)
         except InterruptedError:

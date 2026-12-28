@@ -29,7 +29,7 @@ def renew(fewer=False):
         now = dm_data.released(kind)
         new, content = dm_data.gather(opened, kind, offers, now, stop)
         if not fewer:
-            dm_data.judge(kind, content, now, now)
+            dm_data.judge(kind, content, now, now, stop)
         files |= {dm_data.FILES[name]: data for name, data in new.items()}
         about['versions'] |= {name: offers[name]['version'] for name in names}
         about['updated'][kind] = max(offers[name]['updated_on'] for name in names)

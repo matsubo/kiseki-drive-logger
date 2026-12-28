@@ -197,24 +197,30 @@ class CameraBeeps:
         return None
 
 
-def _same(a, b) -> bool:
-    """Two rows within 150 m for the same carriageway; without a heading on either side it may be."""
+def _near(a, b) -> bool:
     north = (a[0] - b[0]) * _METRES_PER_DEGREE
     if abs(north) > _SAME_M:
         return False
     east = (a[1] - b[1]) * _METRES_PER_DEGREE * math.cos(math.radians(a[0]))
-    return math.hypot(north, east) <= _SAME_M and (
+    return math.hypot(north, east) <= _SAME_M
+
+
+def _same(a, b) -> bool:
+    """Two rows within 150 m for the same carriageway; without a heading on either side it may be."""
+    return _near(a, b) and (
         not a[2] or not b[2] or any(_angle(x, y) <= 45 for x in a[2] for y in b[2]))
 
 
-def join(osm, own, removed) -> list[tuple]:
+def join(osm, own, removed, go_on=lambda: None) -> list[tuple]:
     """The places that warn: (lat, lon, vehicle headings, limit). osm: [(id, place)] of OpenStreetMap, without the ids in
     `removed`, which were taken down. own: the same of our own list; one that OpenStreetMap has too is that one, and only its
     limit goes there if that has none. Not where the heading of that one is in doubt: the other carriageway may have another.
+    go_on: raises when there is no more time for this.
     """
     rows = [place for name, place in osm if name not in removed]
     ours, theirs = [], range(len(rows))
     for _, place in own:
+        go_on()
         there = [i for i in theirs if _same(place, rows[i])]
         if not there:
             ours.append(place)
@@ -222,6 +228,19 @@ def join(osm, own, removed) -> list[tuple]:
             if rows[i][3] is None and len(rows[i][2]) == 1:
                 rows[i] = (*rows[i][:3], place[3])
     return rows + ours
+
+
+def missed(before, now, go_on=lambda: None) -> int:
+    """At how many of the places `before` those of `now` would not warn the same way: gone, moved by more than _SAME_M, or
+    turned by more than 45 degrees. A place with two headings needs both, and one without any warns whoever comes."""
+    count = 0
+    for lat, lon, ways, _ in before:
+        go_on()
+        there = [other[2] for other in now if _near((lat, lon), other)]
+        if not (all(any(not others or any(_angle(way, other) <= 45 for other in others) for others in there) for way in ways)
+                if ways else () in there):
+            count += 1
+    return count
 
 
 class CameraAlerts:

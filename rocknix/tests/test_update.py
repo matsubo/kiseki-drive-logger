@@ -337,10 +337,10 @@ class Data(World):
         own['features'].append(own['features'][0] | {'id': 'new', 'geometry': {'type': 'Point', 'coordinates': [141, 38]}})
         raw = json.dumps(own).encode()
         self.files['/api/v1/cameras/own'] = raw
-        lines = [{'id': name, 'url': dm_data.MASTER + 'api/v1/' + name, 'version': version, 'bytes': 9, 'count': 9, 'updated_on': '2099-01-02'}
+        lines = [{'id': name, 'url': dm_data.MASTER + 'api/v1/' + name, 'version': version, 'bytes': 9, 'count': 9, 'updated_on': time.strftime('%Y-%m-%d')}
                  for found in kinds.values() for name, version in found.versions.items() if name != 'cameras-own']
         lines.append({'id': 'cameras-own', 'url': dm_data.MASTER + 'api/v1/cameras/own', 'version': sha(raw), 'bytes': len(raw),
-                      'count': len(own['features']), 'updated_on': '2099-01-02'})
+                      'count': len(own['features']), 'updated_on': time.strftime('%Y-%m-%d')})
         self.files['/api/v1/data'] = json.dumps({'datasets': lines}).encode()
 
     def day(self, until, seconds=10):

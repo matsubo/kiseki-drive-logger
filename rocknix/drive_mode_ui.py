@@ -2015,6 +2015,7 @@ class DriveModeUI:
         run on their own threads; this keeps their samples drained. START then A quits, Y retries."""
         now = time.monotonic()
         hub = self.hub
+        self.updater.rest()
         try:
             hub.apply(self.tm, self.estimator, now, lambda _when: None)
         except Exception:  # noqa: BLE001 - the queue must not grow while the screen is down.

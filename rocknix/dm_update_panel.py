@@ -129,6 +129,11 @@ class UpdatePanel:
         except OSError:
             pass  # Said again at the next start.
 
+    def rest(self):
+        """Without a whole screen nobody looks whether he drives or records: nothing is asked by itself."""
+        self.work.free = False
+        self.work.hush()
+
     def tick(self):
         """Every frame."""
         ui, work, now = self.ui, self.work, time.monotonic()

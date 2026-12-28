@@ -1,5 +1,7 @@
 # Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
 """Cameras and roads from KISEKI Web: a set is taken whole or not at all, and what the app warns by never gets worse."""
+from dataclasses import replace
+from datetime import date, timedelta
 import errno
 import hashlib
 import io
@@ -13,6 +15,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
+import dm_cameras
 import dm_data
 from dm_data import MASTER, Refused, current, take
 from dm_net import NEVER
@@ -207,11 +210,16 @@ class DataTest(unittest.TestCase):
     def test_only_from_kiseki_web_and_no_more_than_announced(self):
         self.add()
         for lines in ({'url': 'https://elsewhere.example/api/v1/cameras/own'}, {'url': 'http://kiseki.teraren.com/api/v1/cameras/own'},
-                      {'bytes': 1 << 30}, {'bytes': 100}, {'bytes': True}, {'version': 'x'}, {'count': 5}, {'updated_on': '12/28'},
+                      {'bytes': 1 << 30}, {'bytes': 100}, {'bytes': True}, {'version': 'x'}, {'count': 5}, {'updated_on': '12/28'}, {'updated_on': '9999-99-99'}, {'updated_on': '2026-02-30'},
+                      {'updated_on': str(date.today() + timedelta(2))},
                       {'id': 'cameras-other'}):
             with self.subTest(lines=lines):
                 self.web.lines, self.asked = {'cameras-own': lines}, {}
-                self.assertIn('cameras not taken', self.take())
+                try:
+                    self.take()
+                except Refused as error:
+                    self.assertEqual(error.again, NEVER)  # Tomorrow the clock may be right.
+                self.assertIn('cameras not taken', '\n'.join(str(call.args[0]) for call in self.log.call_args_list))
                 self.assertEqual((self.warned(), self.names()), (90, []))
 
     def test_another_form_is_not_taken(self):
@@ -238,15 +246,15 @@ class DataTest(unittest.TestCase):
             self.web.own.append(entry)
         self.web.own += [7, {}, {'geometry': None}, {'geometry': {'type': 'Point', 'coordinates': [139, 35]}}]
         for i, limit in enumerate(('80', 80.5, True, -1, 999)):
-            self.web.own.append(camera('limit', 200 + i, limit=limit))
-        for i, ways in enumerate((None, 'N', ['x'], [{}], [{'degrees': 'N'}], [{'degrees': 9999}])):
-            self.web.own.append(camera('way', 210 + i, limit=60, directions=ways))
+            self.web.own[i]['properties']['maxspeed_kmh'] = limit
+        for i, ways in enumerate((None, 'N', ['x'], [{}], [{'degrees': 'N'}], [{'degrees': 9999}]), 5):
+            self.web.own[i]['properties'] |= {'directions': ways, 'maxspeed_kmh': 60}
         self.web.removed += [7, {}, {'id': None}, {'id': []}]
         self.take()
         places = [place for _, place in current(self.folder, 'cameras').content[1]]
-        self.assertEqual(len(places), good + 5 + 6)
-        self.assertEqual({row[2:] for row in places[good:good + 5]}, {((0,), None)})
-        self.assertEqual({row[2:] for row in places[good + 5:]}, {((), 60)})
+        self.assertEqual(len(places), good)
+        self.assertEqual({row[2:] for row in places[:5]}, {((0,), None)})
+        self.assertEqual({row[2:] for row in places[5:11]}, {((), 60)})
 
     def test_a_camera_in_a_tunnel_does_not_warn_the_road_above(self):
         self.add()
@@ -282,7 +290,7 @@ class DataTest(unittest.TestCase):
                     change(self.web, count)
                     log = self.take()
                     self.assertEqual(self.warned(), warned)
-                    self.assertEqual('places would warn' in log, warned == 90)
+                    self.assertEqual('would not warn' in log, warned == 90)
                     self.asked = take(self.folder, self.web.opened, self.stop, self.asked)
                     self.assertEqual(self.warned(), warned)  # And the day after, too.
             for path in self.folder.iterdir():
@@ -298,21 +306,21 @@ class DataTest(unittest.TestCase):
         self.assertEqual(set(left[3:]), {78})  # 85 % of the 90 of this release are 76.5.
 
     def test_a_list_with_clearly_fewer_entries_is_refused_whatever_warns(self):
-        self.web.removed = self.web.removed[:6]
-        self.assertIn('cameras-removed', self.take())
+        self.web.own = self.web.own[:20]
+        self.assertIn('cameras-own: 20 entries', self.take())
         self.assertEqual(self.names(), [])
 
     def test_a_set_whose_places_have_moved_is_refused(self):
-        for count, metres, taken in ((3, 1100, True), (4, 1100, False), (30, 900, True)):  # Of 30.
+        for count, metres, taken in ((3, 1100, True), (4, 1100, False), (4, 160, True), (30, 140, True)):  # Of 30.
             with self.subTest(count=count, metres=metres):
                 self.web, self.asked = Web(), {}
                 for entry in self.web.own[:count]:
                     entry['geometry']['coordinates'] = [entry['geometry']['coordinates'][0], 35 + metres / 111195]
-                self.assertEqual('are elsewhere' in self.take(), not taken)
+                self.assertEqual('not taken' in self.take(), not taken)
                 self.assertEqual(bool(self.names()), taken)
                 for path in self.folder.iterdir() if self.folder.exists() else ():
                     (path / 'set.json').unlink()
-                    path.rename(self.root / f'{count}')
+                    path.rename(self.root / f'{count}-{metres}')
 
     def test_a_set_that_forgets_the_limits_is_refused(self):
         self.web.osm = [camera(f'n{i}', i, limit=60 if i >= 20 else None) for i in range(70)]
@@ -329,6 +337,8 @@ class DataTest(unittest.TestCase):
         far['geometry']['coordinates'] = [[139, 35.01], [139, 35.05]]
         long['geometry']['coordinates'] = [[139, 35], [139.03, 35.02], [139, 35.04]]
         for bad in (far, long, road('road-1', public_road=False), road('road-1', section='北'), road('road-1', short_name=5),
+                    *(road('road-1', **{key: '峠' + char}) for key in ('short_name', 'section', 'restriction', 'source')
+                      for char in '\0\n\x9b\u2028\u202e\ud800'),
                     road('road-1') | {'geometry': None}, road('road-1') | {'geometry': {'type': 'LineString', 'coordinates': [[139, 35], [0, 0]]}}):
             with self.subTest(bad=bad):
                 self.web.roads = [road('road-0', short_name='新'), *(bad if name == bad['id'] else road(name)
@@ -338,6 +348,18 @@ class DataTest(unittest.TestCase):
                 now = current(self.folder, 'roads').content[0]
                 self.assertEqual(now[1:], was[1:])
                 self.assertEqual(now[0]['name_ja'], '新')
+
+    def test_so_many_points_that_the_start_would_take_long_are_refused(self):
+        line = lambda count: {'type': 'LineString', 'coordinates': [[139, 35 + .04 * i / (count - 1)] for i in range(count)]}
+        for count, taken in ((3000, True), (3001, False)):
+            self.web.roads[1]['geometry'], self.asked = line(count), {}
+            self.take()
+            self.assertEqual(len(current(self.folder, 'roads').content[0][1]['points']), count if taken else 3000)
+        self.web.roads = self.web.roads[:1] + [road(f'road-{i}') | {'geometry': line(3000)} for i in range(1, 14)]
+        self.take()
+        self.assertEqual(len(current(self.folder, 'roads').content[0]), 14)
+        self.web.roads.append(road('road-14') | {'geometry': line(1000)})  # With the three of road-0 more than 40,000.
+        self.assertIn('roads not taken', self.take())
 
     def test_a_road_that_is_gone_refuses_the_roads_and_others_come_only_when_marked(self):
         self.web.roads.append(road('elsewhere', in_app=False))
@@ -449,7 +471,7 @@ class DataTest(unittest.TestCase):
     def test_stopped_at_any_moment_it_leaves_the_set_in_use(self):
         """He drives off, or a recording starts: between two blocks and before each file."""
         self.add()
-        for at in range(1, 30):
+        for at in (*range(1, 30), *range(30, 3000, 17)):
             calls = []
 
             def is_set():
@@ -466,6 +488,239 @@ class DataTest(unittest.TestCase):
         self.assertEqual(self.warned(), 91)
 
 
+    # ---- what a set may change in one step ----
+
+    def test_places_of_the_set_in_use_are_looked_for_one_by_one(self):
+        """90 in use: 4 may be gone, turned or moved, 5 may not, and it does not help that as many new ones come."""
+        def gone(entry, i):
+            entry['geometry']['coordinates'], entry['id'] = [139 + i / 80, 40], f'other-{i}'
+
+        def turned(entry, i):
+            entry['properties']['directions'] = [{'degrees': 46}]
+
+        def one_way_lost(entry, i):
+            entry['properties']['directions'] = [{'degrees': 180}]
+
+        def known(entry, i):  # It warned both ways.
+            entry['properties']['directions'] = [{'degrees': 0}]
+
+        def moved(entry, i):
+            entry['geometry']['coordinates'][1] += 160 / 111195
+
+        for change, before in ((gone, (0,)), (turned, (0,)), (one_way_lost, (0, 180)), (known, ()), (moved, (0,))):
+            for count, taken in ((4, True), (5, False)):
+                with self.subTest(change=change.__name__, count=count):
+                    self.web, self.asked = Web(), {}
+                    self.web.osm = [camera(f'n{i}', i, ways=before) for i in range(70)]
+                    self.release('2026-12-01')
+                    for i, entry in enumerate(self.web.osm[20:20 + count]):
+                        change(entry, i)
+                    self.assertEqual('of 90 places in use would not warn' in self.take(), not taken)
+                    self.assertEqual(bool(self.names()), taken)
+                    dm_data.shutil.rmtree(self.folder, ignore_errors=True)
+
+    def test_what_only_adds_or_renames_is_taken(self):
+        self.web.osm = [camera(f'n{i}', i, ways=() if i % 2 else (0,)) for i in range(70)]
+        self.release('2026-12-01')
+        for ways in ((0, 180), (315,), ()):  # A second one; within 45 degrees; none any more: it warns both ways.
+            with self.subTest(ways=ways):
+                self.web.osm, self.asked = [camera(f'n{i}', i, ways=() if i % 2 else ways) for i in range(70)], {}
+                self.assertNotIn('not taken', self.take())
+                dm_data.shutil.rmtree(self.folder)
+        self.web.osm = [camera(f'n{i}' if i < 10 else f'new-{i}', i, ways=() if i % 2 else (0,)) for i in range(70)]
+        self.assertNotIn('not taken', self.take())
+
+    def test_small_steps_do_not_lead_far_from_the_release_s_own(self):
+        """Each turns 4 of the 90 round: 13 are the most by which a set may differ."""
+        left, logs = [], []
+        for step in range(6):
+            for entry in self.web.own[4 * step:4 * step + 4]:
+                entry['properties']['directions'] = [{'degrees': 180}]
+            logs.append(self.take())
+            left.append(sum(row[2] == (180,) for _, row in current(self.folder, 'cameras').content[1]))
+        self.assertEqual(left, [4, 8, 12, 12, 12, 12])
+        self.assertIn('of 90 places of this release would not warn', logs[3])
+
+    def test_a_wrong_removal_can_be_taken_back(self):
+        right = list(self.web.removed)
+        for wrong in ((4,), (2, 4)):  # In one step, and in two.
+            for last in wrong:
+                self.web.removed = right + [{'id': f'n{i}'} for i in range(20, 20 + last)]
+                self.take()
+                self.assertEqual(self.warned(), 90 - last)
+            self.web.removed = list(right)
+            self.assertNotIn('not taken', self.take())
+            self.assertEqual(self.warned(), 90)
+
+    def test_a_list_that_grows_at_once_is_refused(self):
+        self.add(5)
+        self.assertIn('95 places would warn, 90 do', self.take())
+        self.web.own.pop()
+        self.take()
+        self.assertEqual(self.warned(), 94)
+
+    def test_with_a_list_of_the_release_broken_the_whole_ones_are_taken(self):
+        (dm_data.HERE / 'cameras.json').write_bytes(b'{')
+        self.assertEqual(self.warned(), 30)
+        self.take()
+        self.assertEqual(self.warned(), 90)
+
+    def test_so_many_places_that_the_start_would_take_long_are_refused(self):
+        for own, removed in ((500, 500), (501, 0), (0, 501)):
+            whole = {'features': [camera(f'x{i}', i / 100) for i in range(own)], 'removed': [{'id': f'x{i}'} for i in range(removed)]}
+            for name, count in (('cameras-osm', own), ('cameras-own', own), ('cameras-removed', removed)):
+                with self.subTest(name=name, count=count):
+                    if count <= 500:
+                        self.assertEqual(len(dm_data.read(name, json.dumps(whole))), count)
+                    else:
+                        with self.assertRaises(ValueError):
+                            dm_data.read(name, json.dumps(whole))
+        for entries in (self.web.osm, self.web.own):
+            entries += [camera(f'more-{i}', i / 100) for i in range(6000)]
+        self.web.removed += [{'id': f'more-{i}'} for i in range(6000)]
+        self.assertIn('cameras not taken', self.take())
+        self.assertEqual(self.names(), [])
+
+    def test_the_comparing_ends_when_a_recording_begins(self):
+        lists = ([(f'n{i}', (35 + i, 139, (0,), None)) for i in range(300)], [(f'o{i}', (35 + i, 140, (0,), None)) for i in range(300)], set())
+        found = SimpleNamespace(content=lists, unread=())
+        for after in (0, 1, 299, 301, 899, 901, 1199):  # Of the joining, then of the comparing.
+            with self.subTest(after=after):
+                calls, late = [], []
+
+                def is_set():
+                    calls.append(1)
+                    return len(calls) > after
+
+                real = dm_cameras._angle
+                with patch.object(dm_cameras, '_angle', lambda *ways: late.append(1) if len(calls) > after else real(*ways)), \
+                        self.assertRaises(InterruptedError):
+                    dm_data.judge('cameras', lists, found, found, SimpleNamespace(is_set=is_set))
+                self.assertEqual(late, [])
+
+    # ---- the start ----
+
+    def stored(self, **changes):
+        """A set received, changed on the card by somebody who knows how, or by an older app."""
+        self.add()
+        self.take()
+        path = self.folder / self.names()[-1]
+        about = json.loads((path / 'set.json').read_text())
+        for name, raw in changes.pop('files', {}).items():
+            (path / dm_data.FILES[name]).write_bytes(raw)
+            about['files'][name]['sha256'] = hashlib.sha256(raw).hexdigest()
+        (path / 'set.json').write_text(json.dumps(about | changes))
+
+    def test_whatever_is_wrong_with_a_stored_set_the_start_goes_on_with_the_one_before(self):
+        deep, many = b'[' * 200_000, json.dumps({'features': [camera(f'x{i}', i / 100) for i in range(501)]}).encode()
+        for raw in (b'{"features": ' + deep, deep, many, b'', b'null', b'{"features": null}', b'\xff'):
+            with self.subTest(raw=raw[:20]):
+                self.stored(files={'cameras-own': raw})
+                self.assertEqual(self.warned(), 90)
+                self.assertIn(' is not used', str(self.log.call_args))
+                dm_data.shutil.rmtree(self.folder)
+                self.web, self.asked = Web(), {}
+        self.add()
+        self.take()
+        self.stored()
+        self.assertEqual(self.warned(), 92)
+        real = dm_data.read
+        for error in (RecursionError, MemoryError, AttributeError, RuntimeError, AssertionError, OverflowError, TypeError):
+            broken = [error()]
+            with self.subTest(error=error.__name__), patch.object(dm_data, 'read', lambda name, raw: (
+                    real(name, raw) if b'new-31' not in raw else (_ for _ in ()).throw(broken[0]))):
+                self.assertEqual(self.warned(), 91)
+
+    def test_a_road_with_a_broken_name_from_an_older_app_is_not_used(self):
+        self.web.roads[0]['properties']['short_name'] = '新'
+        self.take()
+        path = self.folder / 'roads-1'
+        raw = json.dumps(json.loads((path / 'passes.json').read_text()) | {}).replace('road-0', 'road\\u0000-0', 1).encode()
+        about = json.loads((path / 'set.json').read_text())
+        about['files']['roads-jp']['sha256'] = hashlib.sha256(raw).hexdigest()
+        (path / 'passes.json').write_bytes(raw)
+        (path / 'set.json').write_text(json.dumps(about))
+        self.assertIsNone(current(self.folder, 'roads').path)
+
+    def test_a_day_that_is_none_wins_over_no_release(self):
+        for day, used in (('9999-99-99', False), ('2026-02-30', False), ('', False), (5, False), (str(date.today()), True),
+                          (str(date.today() + timedelta(400)), True)):  # The clock may be behind: only a real day is asked for.
+            with self.subTest(day=day):
+                self.stored(updated=day, release='another')
+                self.assertEqual(self.warned() == 91, used)
+                dm_data.shutil.rmtree(self.folder)
+                self.web, self.asked = Web(), {}
+
+
+class Mistakes(unittest.TestCase):
+    """The mistakes of the review, with the lists of this release: after each, places in use would not warn any more."""
+
+    def setUp(self):
+        self.now = dm_data.released('cameras')
+        self.lists = {name: json.loads(raw) for name, raw in self.now.files.items()}
+
+    def judged(self):
+        content = tuple(dm_data.read(name, json.dumps(whole)) for name, whole in self.lists.items())
+        dm_data.judge('cameras', content, self.now, self.now, Event())
+
+    def entries(self):
+        return self.lists['cameras-osm']['features'] + self.lists['cameras-own']['features']
+
+    def refused(self):
+        with self.assertRaisesRegex(Refused, 'of 237 places in use would not warn'):
+            self.judged()
+
+    def test_the_lists_themselves_pass(self):
+        self.judged()
+
+    def test_every_heading_turned_round(self):
+        for entry in self.entries():
+            for way in entry['properties']['directions']:
+                way['degrees'] = (way['degrees'] + 180) % 360
+        self.refused()
+
+    def test_every_place_moved_by_990_metres(self):
+        for entry in self.entries():
+            entry['geometry']['coordinates'][1] += 990 / 111195
+        self.refused()
+
+    def test_55_places_gone_and_45_new_ones_in_the_same_fetch(self):
+        gone = {name for name, place in self.now.content[0] if name not in self.now.content[2] and place[3] is None}
+        gone = set(sorted(gone)[:55])
+        listed = self.lists['cameras-osm']['features']
+        listed[:] = [entry for entry in listed if entry['id'] not in gone]
+        self.lists['cameras-own']['features'] += [camera(f'new-{i}', i) for i in range(45)]
+        self.refused()
+
+    def test_all_places_moved_by_half_a_degree_with_new_ids(self):
+        for entry in self.entries():
+            entry['geometry']['coordinates'][1] += .5
+        for entry in self.entries() + self.lists['cameras-removed']['removed']:
+            entry['id'] = f'x{entry["id"]}'
+        self.refused()
+
+    def test_places_without_a_heading_that_all_get_one(self):
+        for entry in self.entries():
+            entry['properties']['directions'] = entry['properties']['directions'] or [{'degrees': 0}]
+        self.refused()
+
+    def test_what_one_step_lets_in_one_step_takes_out(self):
+        self.lists['cameras-own']['features'] += [camera(f'new-{i}', i, heading=None) for i in range(13)]
+        with self.assertRaisesRegex(Refused, '250 places would warn, 237 do'):
+            self.judged()
+        del self.lists['cameras-own']['features'][-2:]
+        self.judged()
+        ours, self.now = self.now, replace(self.now, content=tuple(
+            dm_data.read(name, json.dumps(whole)) for name, whole in self.lists.items()))
+        del self.lists['cameras-own']['features'][-11:]
+        dm_data.judge('cameras', ours.content, self.now, ours, Event())
+
+    def test_eight_wrong_removals_are_taken_back(self):
+        wrong = [name for name, _ in self.now.content[0] if name not in self.now.content[2]][:8]
+        self.now = replace(self.now, content=(*self.now.content[:2], self.now.content[2] | set(wrong)))
+        self.judged()
+
+
 class ReleaseTest(unittest.TestCase):
     """The copies in this repository."""
 
@@ -478,7 +733,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(len(found.content[0]), len(entries[0]))
         self.assertEqual(len(found.content[1]), sum(not entry['properties']['in_tunnel'] for entry in entries[1]))
         self.assertLessEqual(found.content[2], {name for name, _ in found.content[0]})
-        self.assertEqual(len(found.places), 235)  # Also in the README and on the site.
+        self.assertEqual(len(found.places), 237)  # Also in the README and on the site.
 
     def test_the_roads(self):
         found = dm_data.released('roads')

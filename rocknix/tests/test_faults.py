@@ -139,6 +139,20 @@ class FrameFaultTests(unittest.TestCase):
         self.assertIsNotNone(log.path)
         self.assertTrue(log.path.with_suffix('.closed').exists())
 
+    def test_the_fallback_screen_asks_for_nothing_new_while_he_may_drive_or_record(self):
+        work = self.ui.updater.work
+        work.free, work.state = True, 'asking'
+
+        def draw(_frame):
+            raise TypeError
+
+        self.ui.updater.tick = lambda: setattr(work, 'free', True)  # Parked, as the last whole screen saw it.
+        self.run_ui(draw, dm_fault.LIMIT + 3)
+        self.assertTrue(self.ui.faults.safe)
+        self.assertFalse(work.free)
+        self.assertTrue(work._own.is_set())
+        self.assertEqual(work.state, 'idle')
+
     def test_y_on_the_fallback_screen_tries_the_full_screen_again(self):
         key = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_y, mod=0, unicode='', scancode=0)
 
