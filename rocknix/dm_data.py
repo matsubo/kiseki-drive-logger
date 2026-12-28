@@ -21,6 +21,7 @@ import re
 import shutil
 
 import dm_cameras
+from dm_net import NEVER, again
 
 
 HERE = Path(__file__).resolve().parent
@@ -39,14 +40,17 @@ JAPAN = (20, 46), (122, 154)
 # The least of what is in use that a new set must have: of the entries of each list, and of the places that warn. Many
 # small steps must not empty the list either: so much of what came with this release.
 ENTRIES, WARNED, WARNED_OF_RELEASE = .7, .95, .85
+LIMITS = .8  # And of the places that tell a limit.
+ELSEWHERE, ELSEWHERE_M = .1, 1000  # At most so many places of one list may have moved by more than that.
 MOVED_M, LONGER = 500, .2  # An end of a road, and its length: more is another road.
 _DATE, _DIGEST = re.compile(r'\d{4}-\d\d-\d\d'), re.compile(r'[0-9a-f]{64}')
 
 
 class Refused(Exception):
-    """Why not, for the log. `again`: worth another try soon; else only when the Web has something new."""
+    """Why not, for the log. `again`: the least seconds until another try, or NEVER: not today. None: what was offered is
+    not to be had at all, and is asked for again only when the Web has something new."""
 
-    def __init__(self, why, again=False):
+    def __init__(self, why, again=None):
         super().__init__(why)
         self.again = again
 
@@ -57,7 +61,7 @@ class Found:
     files: dict  # Name of the dataset: its bytes as they are on the card.
     versions: dict  # Name of the dataset: SHA-256 of what the Web sent.
     updated: str  # The day of the newest of them, or ''.
-    content: tuple  # Of cameras: (rows of OpenStreetMap, rows of our own, the removed). Of roads: courses for dm_model.
+    content: tuple  # Of cameras: ([(id, place)] of OpenStreetMap, the same of our own, ids of the removed). Of roads: courses for dm_model.
     path: Path | None = None
     release: str = ''  # Of a received set: `digest` of the release's own that it was measured against.
     unread: tuple = ()  # (file, error) of the release's own that cannot be read.
@@ -109,13 +113,10 @@ def _cameras(whole):
     return found
 
 
-def _osm(whole):
-    return [(name if isinstance(name, str) else None, row) for name, row, _ in _cameras(whole)]
-
-
-def _own(whole):
+def _places(whole):
     """Without those in a tunnel: there is no fix to warn by, and a car on the road above must not be warned."""
-    return [row for _, row, told in _cameras(whole) if told.get('in_tunnel') is not True]
+    return [(name if isinstance(name, str) else None, row) for name, row, told in _cameras(whole)
+            if told.get('in_tunnel') is not True]
 
 
 def _removed(whole):
@@ -127,7 +128,7 @@ def _courses(whole):
     return _entries(whole, 'courses')
 
 
-_READ = {'cameras-osm': _osm, 'cameras-own': _own, 'cameras-removed': _removed, 'roads-jp': _courses}
+_READ = {'cameras-osm': _places, 'cameras-own': _places, 'cameras-removed': _removed, 'roads-jp': _courses}
 _EMPTY = {'cameras-osm': (), 'cameras-own': (), 'cameras-removed': frozenset(), 'roads-jp': ()}
 
 
@@ -235,10 +236,12 @@ def current(folder, kind):
     return ours
 
 
-def _write(path, data):
+def _write(path, data, stop):
+    _go_on(stop)
     with open(path, 'xb') as out:
         out.write(data)
         out.flush()
+        _go_on(stop)  # The next line can hold up the card, and a recording with it.
         os.fsync(out.fileno())
 
 
@@ -258,14 +261,15 @@ def _put(folder, kind, files, versions, updated, now, ours, stop):
     try:
         temporary.mkdir(mode=0o700)
         for name, data in files.items():
-            _go_on(stop)
-            _write(temporary / FILES[name], data)
+            _write(temporary / FILES[name], data, stop)
+        about = json.dumps({'updated': updated, 'release': ours.digest, 'files': {
+            name: {'sha256': hashlib.sha256(data).hexdigest(), 'version': versions[name]} for name, data in files.items()}}).encode()
+        _write(temporary / SET, about, stop)
         _go_on(stop)
-        _write(temporary / SET, json.dumps({'updated': updated, 'release': ours.digest, 'files': {
-            name: {'sha256': hashlib.sha256(data).hexdigest(), 'version': versions[name]} for name, data in files.items()}}).encode())
         _sync(temporary)
         _go_on(stop)
         temporary.rename(folder / f'{kind}-{there[0][0] + 1 if there else 1}')
+        _go_on(stop)  # Whole already, and in use from the next start either way.
         _sync(folder)
     finally:
         shutil.rmtree(temporary, ignore_errors=True)
@@ -285,8 +289,6 @@ def get(opened, url, most, stop, **headers):
     """(bytes, ETag), or None for 304."""
     try:
         with opened(url, **headers) as reply:
-            if not reply.url.startswith(MASTER):
-                raise Refused('sent elsewhere')
             blocks, size = [], 0
             while block := reply.read(1 << 16):
                 _go_on(stop)
@@ -300,7 +302,7 @@ def get(opened, url, most, stop, **headers):
     except (OSError, ValueError, HTTPException) as error:  # URLError and HTTPError are OSErrors.
         if getattr(error, 'code', None) == 304:
             return None
-        raise Refused(f'not reached: {getattr(error, "code", None) or type(error).__name__}', again=True) from error
+        raise Refused(f'not reached: {getattr(error, "code", None) or type(error).__name__}', again(error)) from error
 
 
 def offers(raw):
@@ -322,8 +324,10 @@ def offers(raw):
 def receive(opened, line, stop):
     """(the bytes of one dataset, what they say), exactly as announced."""
     raw, _ = get(opened, line['url'], line['bytes'], stop) or (b'', None)
+    if len(raw) < line['bytes']:
+        raise Refused(f'{line["id"]} broke off', 0)
     if hashlib.sha256(raw).hexdigest() != line['version']:
-        raise Refused(f'{line["id"]} is damaged', again=True)  # Or replaced between the two requests.
+        raise Refused(f'{line["id"]} is damaged', NEVER)
     try:
         whole = json.loads(raw)
         count = len(whole['removed' if line['id'] == 'cameras-removed' else 'features'])
@@ -351,19 +355,28 @@ def gather(opened, kind, offered, now, stop):
 
 
 def judge(kind, content, now, ours):
-    """Refuses a set with too few entries, or by which too few places would warn."""
+    """Refuses a set with too few entries, by which too few places would warn or tell a limit, or whose places are elsewhere."""
     for name, new, old in zip(SETS[kind], content, now.content):
         if len(new) < ENTRIES * len(old):
             raise Refused(f'{name}: {len(new)} entries in place of {len(old)}')
+        if kind == 'cameras' and name != 'cameras-removed':
+            before = {key: place for key, place in old if key}
+            same = [_metres(before[key], place) > ELSEWHERE_M for key, place in new if key in before]
+            if sum(same) > ELSEWHERE * len(same):
+                raise Refused(f'{name}: {sum(same)} of {len(same)} places are elsewhere')
     if kind == 'cameras':
-        new, used, brought = (len(dm_cameras.join(*lists)) for lists in (content, now.content, ours.content))
+        joined = [dm_cameras.join(*lists) for lists in (content, now.content, ours.content)]
+        known, had, _ = (sum(place[3] is not None for place in places) for places in joined)
+        if known < LIMITS * had:
+            raise Refused(f'{known} places in place of {had} would tell a limit')
+        new, used, brought = map(len, joined)
         if new < WARNED * used or new < WARNED_OF_RELEASE * brought:
             raise Refused(f'{new} places would warn, {used} do, {brought} came with this release')
 
 
 def take(folder, opened, stop, asked):
     """Receive what is new, for the next start. `opened`: opens a URL with headers (dm_update). `asked`: what the last
-    call returned, or {}. InterruptedError: stopped. Refused: to be tried again soon."""
+    call returned, or {}. InterruptedError: stopped. Refused: to be asked for again, see there."""
     held = {kind: current(folder, kind) for kind in SETS}
     state = _state(held)
     # The ETag stands for an answer that was dealt with while exactly these sets were in use.
@@ -389,10 +402,10 @@ def take(folder, opened, stop, asked):
             raise
         except Refused as error:
             print(f'Data: {kind} not taken: {error}', flush=True)
-            trouble = trouble or (error if error.again else None)
+            trouble = trouble or (error if error.again is not None else None)
         except OSError as error:
             print(f'Data: {kind} not written: {type(error).__name__} {error.errno}', flush=True)
-            trouble = trouble or Refused('not written', again=True)
+            trouble = trouble or Refused('not written', NEVER)
     if trouble:
         raise trouble
     with suppress(OSError):

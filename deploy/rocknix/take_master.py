@@ -16,7 +16,7 @@ from threading import Event
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'rocknix'))
 import dm_data  # noqa: E402
-from dm_update import opened  # noqa: E402
+from dm_net import opened  # noqa: E402
 
 
 def renew(fewer=False):

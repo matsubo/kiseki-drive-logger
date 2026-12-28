@@ -209,12 +209,12 @@ def _same(a, b) -> bool:
 
 def join(osm, own, removed) -> list[tuple]:
     """The places that warn: (lat, lon, vehicle headings, limit). osm: [(id, place)] of OpenStreetMap, without the ids in
-    `removed`, which were taken down. own: places of our own list; one that OpenStreetMap has too is that one, and only its
+    `removed`, which were taken down. own: the same of our own list; one that OpenStreetMap has too is that one, and only its
     limit goes there if that has none. Not where the heading of that one is in doubt: the other carriageway may have another.
     """
     rows = [place for name, place in osm if name not in removed]
     ours, theirs = [], range(len(rows))
-    for place in own:
+    for _, place in own:
         there = [i for i in theirs if _same(place, rows[i])]
         if not there:
             ours.append(place)

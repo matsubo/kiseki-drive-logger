@@ -15,6 +15,7 @@ from urllib.error import HTTPError, URLError
 
 import dm_data
 from dm_data import MASTER, Refused, current, take
+from dm_net import NEVER
 
 
 API = {'cameras-osm': 'api/v1/cameras', 'cameras-own': 'api/v1/cameras/own', 'cameras-removed': 'api/v1/cameras/removed',
@@ -42,7 +43,7 @@ class Web:
         self.removed = [{'id': f'n{i}'} for i in range(10)]
         self.roads = [road(f'road-{i}') for i in range(4)]
         self.day, self.more, self.lines = '2026-12-28', [], {}
-        self.asked, self.at, self.elsewhere = [], {}, None  # `at`: what to do when that dataset is asked for.
+        self.asked, self.at = [], {}  # `at`: what to do when that dataset is asked for.
 
     def bodies(self):
         def features(entries):
@@ -68,7 +69,7 @@ class Web:
         if name in self.at:
             body = self.at[name](body)
         reply = io.BytesIO(body)
-        reply.url, reply.headers = self.elsewhere or url, {'ETag': etag}
+        reply.url, reply.headers = url, {'ETag': etag}
         return reply
 
 
@@ -179,21 +180,28 @@ class DataTest(unittest.TestCase):
 
     # ---- the way here ----
 
-    def test_away_cut_or_changed_on_the_way_is_tried_again_soon(self):
+    def test_only_trouble_that_can_pass_is_worth_another_try_today(self):
         def away(_):
             raise URLError('no route')
 
-        def gone(_):
-            raise HTTPError('x', 503, 'x', None, None)
+        def answers(code, **headers):
+            def answer(_):
+                raise HTTPError('x', code, 'x', {name.replace('_', '-'): value for name, value in headers.items()}, None)
+
+            return answer
 
         self.add()
-        for name, act in (('index', away), ('index', gone), ('cameras-own', away), ('cameras-own', lambda body: body[:len(body) // 2]),
-                          ('cameras-own', lambda body: body.replace(b'35', b'36', 1)), ('cameras-own', lambda body: b'')):
-            with self.subTest(name=name):
+        for name, act, least in (
+                ('index', away, 0), ('index', answers(503), 0), ('index', answers(429, Retry_After='900'), 900),
+                ('index', answers(503, Retry_After='Mon, 28 Dec 2026 09:00:00 GMT'), 3600), ('index', answers(404), NEVER),
+                ('index', answers(410), NEVER), ('index', answers(302), NEVER), ('cameras-own', away, 0),
+                ('cameras-own', answers(404), NEVER), ('cameras-own', lambda body: body[:len(body) // 2], 0),
+                ('cameras-own', lambda body: b'', 0), ('cameras-own', lambda body: body.replace(b'35', b'36', 1), NEVER)):
+            with self.subTest(name=name, least=least):
                 self.web.at = {name: act}
                 with self.assertRaises(Refused) as caught:
                     self.take()
-                self.assertTrue(caught.exception.again)
+                self.assertEqual((caught.exception.again, self.asked), (least, {}))  # Nothing noted: it is asked in full.
                 self.assertEqual((self.warned(), self.names()), (90, []))
 
     def test_only_from_kiseki_web_and_no_more_than_announced(self):
@@ -205,9 +213,6 @@ class DataTest(unittest.TestCase):
                 self.web.lines, self.asked = {'cameras-own': lines}, {}
                 self.assertIn('cameras not taken', self.take())
                 self.assertEqual((self.warned(), self.names()), (90, []))
-        self.web.lines, self.web.elsewhere, self.asked = {}, 'https://elsewhere.example/', {}
-        with self.assertRaises(Refused):
-            self.take()
 
     def test_another_form_is_not_taken(self):
         self.add()
@@ -216,11 +221,11 @@ class DataTest(unittest.TestCase):
             with self.subTest(name=name, body=body):
                 self.asked = {}
                 self.web.at = {name: lambda _: body}
-                self.web.lines = {'cameras-own': {'version': hashlib.sha256(body).hexdigest(), 'bytes': len(body) + 1, 'count': 0}}
+                self.web.lines = {'cameras-own': {'version': hashlib.sha256(body).hexdigest(), 'bytes': len(body), 'count': 0}}
                 try:
                     self.take()
                 except Refused as error:
-                    self.assertFalse(error.again)
+                    self.assertIsNone(error.again)
                 self.assertEqual((self.warned(), self.names()), (90, []))
 
     # ---- the content ----
@@ -238,7 +243,7 @@ class DataTest(unittest.TestCase):
             self.web.own.append(camera('way', 210 + i, limit=60, directions=ways))
         self.web.removed += [7, {}, {'id': None}, {'id': []}]
         self.take()
-        places = current(self.folder, 'cameras').content[1]
+        places = [place for _, place in current(self.folder, 'cameras').content[1]]
         self.assertEqual(len(places), good + 5 + 6)
         self.assertEqual({row[2:] for row in places[good:good + 5]}, {((0,), None)})
         self.assertEqual({row[2:] for row in places[good + 5:]}, {((), 60)})
@@ -264,7 +269,7 @@ class DataTest(unittest.TestCase):
 
         def doubled(web, count):
             for i in range(count):
-                web.own[i]['geometry'] = web.osm[30 + i]['geometry']
+                web.osm[30 + i]['geometry'] = web.own[i]['geometry']
 
         def nowhere(web, count):
             for entry in web.own[:count]:
@@ -296,6 +301,27 @@ class DataTest(unittest.TestCase):
         self.web.removed = self.web.removed[:6]
         self.assertIn('cameras-removed', self.take())
         self.assertEqual(self.names(), [])
+
+    def test_a_set_whose_places_have_moved_is_refused(self):
+        for count, metres, taken in ((3, 1100, True), (4, 1100, False), (30, 900, True)):  # Of 30.
+            with self.subTest(count=count, metres=metres):
+                self.web, self.asked = Web(), {}
+                for entry in self.web.own[:count]:
+                    entry['geometry']['coordinates'] = [entry['geometry']['coordinates'][0], 35 + metres / 111195]
+                self.assertEqual('are elsewhere' in self.take(), not taken)
+                self.assertEqual(bool(self.names()), taken)
+                for path in self.folder.iterdir() if self.folder.exists() else ():
+                    (path / 'set.json').unlink()
+                    path.rename(self.root / f'{count}')
+
+    def test_a_set_that_forgets_the_limits_is_refused(self):
+        self.web.osm = [camera(f'n{i}', i, limit=60 if i >= 20 else None) for i in range(70)]
+        self.release('2026-12-01')
+        for forgotten, taken in ((11, False), (10, True)):  # Of 50.
+            with self.subTest(forgotten=forgotten):
+                self.web.osm = [camera(f'n{i}', i, limit=60 if i >= 20 + forgotten else None) for i in range(70)]
+                self.assertEqual('would tell a limit' in self.take(), not taken)
+                self.assertEqual(bool(self.names()), taken)
 
     def test_a_road_stays_as_it_was_when_its_entry_is_bad_or_another_road(self):
         was = current(self.folder, 'roads').content[0]
@@ -342,7 +368,7 @@ class DataTest(unittest.TestCase):
 
                     with patch.object(os, 'fsync', fsync), self.assertRaises(Refused) as caught:
                         self.take()
-                    self.assertTrue(caught.exception.again)
+                    self.assertEqual(caught.exception.again, NEVER)
                     self.assertEqual((self.warned(), self.names()), (91, ['cameras-1']))
 
     def test_power_cut_at_any_step_leaves_a_whole_set(self):
@@ -402,6 +428,24 @@ class DataTest(unittest.TestCase):
         self.release('2026-12-28')
         self.assertEqual((self.warned(), current(self.folder, 'cameras').path), (60, None))
 
+    def test_no_work_for_the_card_begins_once_a_recording_does(self):
+        """It starts while any one of the files is on its way to the card."""
+        self.add()
+        real = os.fsync
+        for at in range(1, 6):  # Three lists, the list of them, their folder.
+            with self.subTest(at=at):
+                synced, self.stop, self.asked = [], Event(), {}
+
+                def fsync(handle):
+                    synced.append(handle)
+                    if len(synced) == at:
+                        self.stop.set()
+                    real(handle)
+
+                with patch.object(os, 'fsync', fsync), self.assertRaises(InterruptedError):
+                    self.take()
+                self.assertEqual((len(synced), self.names()), (at, []))
+
     def test_stopped_at_any_moment_it_leaves_the_set_in_use(self):
         """He drives off, or a recording starts: between two blocks and before each file."""
         self.add()
@@ -417,7 +461,7 @@ class DataTest(unittest.TestCase):
                 self.take()
                 break
             except InterruptedError:
-                self.assertEqual((self.warned(), self.names()), (90, []))
+                self.assertIn((self.warned(), self.names()), ((90, []), (91, ['cameras-1'])))
         self.assertGreater(at, 5)
         self.assertEqual(self.warned(), 91)
 

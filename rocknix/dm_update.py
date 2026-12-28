@@ -20,6 +20,7 @@ from urllib.parse import urljoin
 
 import dm_data
 import dm_device
+from dm_net import NEVER, again, opened
 from dm_release import NAME, Broken, Home, Package, digest_of, named_runtime
 from dm_version import DIGEST, ON_TRIAL, SERIAL, VERSION
 
@@ -32,10 +33,11 @@ PARTS = 'app', 'runtime'  # The ZIP of the release, and the image it runs on.
 STATE = 'update.json'
 FREE = 200_000_000
 LONGEST, LARGEST = 1 << 16, 40 << 20  # Bytes of a description, of an archive.
-TIMEOUT = 15
 AGAIN_SIGNED = 5  # A description and its signature are two files: replaced between the two requests, they differ.
-# Asked at the start, then once a day; not reached, again after AGAIN.
-DAILY, AGAIN = 24 * 3600, 1800
+# Asked at the start, then once a day. After trouble that can pass (dm_net.again) these are the pauses till the next tries,
+# and then a day.
+DAILY = 24 * 3600
+PAUSES = 60, 300, 1800, 2 * 3600, 6 * 3600
 
 NETWORK = 'ネットワークにつないでから、もう一度お試しください'
 SPACE = '本体の空きが足りません'
@@ -136,14 +138,6 @@ def read_offer(raw, identity, floor):
         return Offer(serial, version, notes, parts)
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
         raise Refused(CONTENTS) from exc
-
-
-def opened(url, **headers):
-    """User-Agent: only the name of the app, the same for everybody. Without any, the network before the site may refuse
-    the request."""
-    from urllib.request import Request, urlopen  # Seldom needed: not at the start of the app.
-
-    return urlopen(Request(url, headers={'User-Agent': 'kiseki-linux', **headers}), timeout=TIMEOUT)
 
 
 class Site:
@@ -404,7 +398,7 @@ class Updates:
                     continue
                 self._own = Event()
                 job, stop = 'ask', self._own
-            state, trouble, answered = 'idle', '', False
+            state, trouble, least, answered = 'idle', '', NEVER, False
             try:
                 state = self._work(job, stop)
                 answered = state == 'idle'
@@ -412,11 +406,13 @@ class Updates:
                 pass
             except Refused as exc:
                 trouble = str(exc)
+                if trouble == NETWORK:
+                    least = again(exc.__cause__)
             except Exception as exc:  # noqa: BLE001 - its type only: a message may hold a path.
                 print(f'Update: unexpected {type(exc).__name__}', flush=True)
                 trouble = CONTENTS
             if trouble:
-                self._later()
+                self._later(least)
             with self._lock:
                 if not by_itself and stop is self._stop and not stop.is_set():
                     self.state, self.trouble = state, trouble
@@ -425,9 +421,14 @@ class Updates:
             if answered:
                 self._data()
 
-    def _later(self):
-        self._due = time.monotonic() + min(AGAIN, 60 << self._failures)  # Wi-Fi comes up after the app.
-        self._failures = min(5, self._failures + 1)
+    def _later(self, least):
+        """`least`: seconds, or NEVER."""
+        if least < DAILY and self._failures < len(PAUSES):
+            wait = max(least, PAUSES[self._failures])
+            self._failures += 1
+        else:
+            wait, self._failures = DAILY, 0
+        self._due = time.monotonic() + wait
 
     def _data(self):
         """Once the site has answered: cameras and roads (dm_data), for the next start. The screen shows nothing of it."""
@@ -435,13 +436,16 @@ class Updates:
         try:
             if not self.free or self._job is not None:  # Looked at after the line above: later, `stop` is set.
                 raise InterruptedError
-            self.remember(data=dm_data.take(self.file.parent / 'data', opened, stop, self.kept('data') or {}))
+            asked = dm_data.take(self.file.parent / 'data', opened, stop, self.kept('data') or {})
+            if stop.is_set():
+                raise InterruptedError
+            self.remember(data=asked)
             self._failures = 0
         except InterruptedError:
             self._due = 0.0  # Again, with the question before it, as soon as he has parked and records nothing.
         except dm_data.Refused as exc:
             print(f'Data: {exc}', flush=True)
-            self._later()
+            self._later(NEVER if exc.again is None else exc.again)
         except Exception as exc:  # noqa: BLE001 - its type only, as above.
             print(f'Data: unexpected {type(exc).__name__}', flush=True)
 

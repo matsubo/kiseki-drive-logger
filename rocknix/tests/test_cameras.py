@@ -241,7 +241,7 @@ class CameraTests(unittest.TestCase):
             ({"directions": (180,), "maxspeed": 80}, {"directions": (0,)} | north(10), 2),  # The opposite carriageway.
         ):
             with self.subTest(first=first, second=second):
-                alerts = CameraAlerts(join([("n1", place(**north(0) | first))], [place(**second)], set()))
+                alerts = CameraAlerts(join([("n1", place(**north(0) | first))], [("ours", place(**second))], set()))
                 self.assertEqual(alerts.count, count)
                 starts = sum(bool((shown := alerts.update(NORTH(metres), 139, 0, 90)) and shown[2])
                              for metres in range(1900, -300, -25))
@@ -251,13 +251,13 @@ class CameraTests(unittest.TestCase):
         for ways, limit, ours, shown in (((0,), None, 80, 80), ((0,), 60, 80, 60), ((), None, 80, None),
                                          ((0, 180), None, 80, None), ((0,), None, None, None)):
             with self.subTest(ways=ways, limit=limit, ours=ours):
-                rows = join([("n1", (35, 139, ways, limit))], [(35, 139, (0,), ours)], set())
+                rows = join([("n1", (35, 139, ways, limit))], [("ours", (35, 139, (0,), ours))], set())
                 self.assertEqual([row[3] for row in rows], [shown])
 
     def test_a_removed_camera_is_silent_and_no_other(self):
         osm = [("n1", (35, 139, (), None)), ("n2", (35, 139.1, (), None)), (None, (35, 139.2, (), None))]
         self.assertEqual([row[1] for row in join(osm, [], {"n1", "n404"})], [139.1, 139.2])
-        self.assertEqual(len(join(osm, [(35, 139, (0,), None)], {"n1"})), 3)  # A new one where the old one stood.
+        self.assertEqual(len(join(osm, [("ours", (35, 139, (0,), None))], {"n1"})), 3)  # A new one where the old one stood.
 
     def test_our_own_list_warns_on_its_carriageway_only(self):
         # Shin-Tomei, down, 140.5: not in OpenStreetMap. 1 km before it, heading 223°, and the other way.

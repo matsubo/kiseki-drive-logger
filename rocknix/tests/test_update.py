@@ -58,6 +58,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         world = self.server.world
         world.asked.append((self.path, dict(self.headers)))
+        if self.path in world.answers:
+            code, headers = world.answers[self.path]
+            self.send_response(code)
+            for name, value in headers.items():
+                self.send_header(name, value)
+            self.send_header('Content-Length', '0')
+            return self.end_headers()
         data = world.files.get(self.path)
         if data is None:
             return self.send_error(world.absent)
@@ -84,12 +91,8 @@ class World(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
         self.files, self.asked, self.cut, self.ranges, self.absent = {}, [], None, True, 404
-        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-        server.world = self
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
-        site = f'http://127.0.0.1:{server.server_port}/'
+        self.answers = {}  # Path: another status than 200, and headers.
+        site = self.serve(self)
         for name in ('usual', 'spare', 'foreign'):
             subprocess.run([OPENSSL, 'genpkey', '-algorithm', 'ed25519', '-out', self.root / name], check=True)
             subprocess.run([OPENSSL, 'pkey', '-in', self.root / name, '-pubout', '-out', self.root / f'{name}.pem'], check=True)
@@ -105,6 +108,19 @@ class World(unittest.TestCase):
         self.home.save(now=RUNNING)
         self.runtime = b'an image' * 100
         self.app = self.package()
+
+    def serve(self, world):
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        server.world = world
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f'http://127.0.0.1:{server.server_port}/'
+
+    def another_host(self):
+        """(its address, what it is asked): it has all that the site has."""
+        other = SimpleNamespace(files=self.files, asked=[], cut=None, ranges=True, absent=404, answers={})
+        return self.serve(other), other.asked
 
     def release(self, digest):
         for name in APP:
@@ -267,8 +283,27 @@ class Fetching(World):
             updates._run()
             quit_.join()
             self.assertEqual((updates.offer.version, updates.state, updates.trouble), ('0.9.1', 'idle', ''))
-            self.assertTrue(0 < updates._due - time.monotonic() <= dm_update.AGAIN)  # It did ask.
+            self.assertTrue(0 < updates._due - time.monotonic() <= dm_update.PAUSES[2])  # It did ask.
             updates._quit.clear()
+
+    def test_another_host_hears_nothing_of_the_handheld(self):
+        self.publish()
+        elsewhere, asked = self.another_host()
+        part = next(path for path in self.files if path.startswith('/v1/files/'))
+        for path in ('/v1/stable.json', '/v1/stable.json.sig', part):
+            for code in (301, 302, 303, 307, 308):
+                with self.subTest(path=path, code=code):
+                    self.answers = {path: (code, {'Location': elsewhere.rstrip('/') + path})}
+                    with self.assertRaisesRegex(Refused, dm_update.NETWORK):
+                        self.take()
+        self.assertEqual(asked, [])
+
+    def test_on_its_own_host_the_site_may_move_a_file(self):
+        self.publish()
+        part = next(path for path in self.files if path.startswith('/v1/files/'))
+        self.files['/v1/moved'] = self.files.pop(part)
+        self.answers = {part: (302, {'Location': '/v1/moved'})}
+        self.assertEqual(self.take().version, '0.9.1')
 
     def test_a_number_once_seen_is_never_gone_below(self):
         """An old description, rightly signed, put back by whoever has the site."""
@@ -366,15 +401,40 @@ class Data(World):
         with patch.object(dm_data, 'get', pressed):
             self.day(lambda: sum(path == '/v1/stable.json' for path, _ in self.asked) >= 2)
 
-    def test_a_web_that_is_away_is_asked_again_less_and_less_often_and_the_screen_says_nothing(self):
-        del self.files['/api/v1/data']
-        waits = []
-        for tries in range(1, 8):
-            self.updates.free, self.updates._due = True, 0.0
-            self.day(lambda: self.updates._failures == min(5, tries) and 0 < self.updates._due - time.monotonic() <= dm_update.AGAIN)
+    def pause(self):
+        """Minutes till it asks again by itself, after it has asked."""
+        self.updates.free, real, waits = True, self.updates._later, []
+
+        def later(least):
+            real(least)
             waits.append(round((self.updates._due - time.monotonic()) / 60))
-        self.assertEqual(waits, [1, 2, 4, 8, 16, 30, 30])
+
+        with patch.object(self.updates, '_later', later):
+            self.day(lambda: waits)
+        self.assertEqual(len(waits), 1)
+        return waits[0]
+
+    def test_a_site_in_trouble_is_asked_again_a_few_times_a_day_and_the_screen_says_nothing(self):
+        day = 24 * 60
+        for path in ('/api/v1/data', '/v1/stable.json'):
+            with self.subTest(path=path):
+                self.answers = {path: (503, {})}
+                self.assertEqual([self.pause() for _ in range(7)], [1, 5, 30, 120, 360, day, 1])
+                self.updates._failures = 0
         self.assertEqual((self.updates.state, self.updates.trouble, self.updates.offer.version), ('idle', '', '0.9.1'))
+
+    def test_what_asking_again_does_not_cure_waits_for_the_next_day(self):
+        elsewhere, asked = self.another_host()
+        for path in ('/api/v1/data', '/api/v1/cameras/own', '/v1/stable.json'):
+            for code, headers, minutes in ((404, {}, 1440), (410, {}, 1440), (403, {}, 1440), (302, {'Location': elsewhere + 'x'}, 1440),
+                                           (429, {'Retry-After': '5400'}, 90), (429, {'Retry-After': '999999'}, 1440)):
+                with self.subTest(path=path, code=code, headers=headers):
+                    self.updates._failures, self.answers = 0, {path: (code, headers)}
+                    self.assertEqual(self.pause(), minutes)
+        self.assertEqual(asked, [])
+        self.answers = {}
+        self.updates.free = True
+        self.day(lambda: self.updates.kept('data'))  # Nothing of it was noted: it comes the day after.
 
     def test_an_app_that_does_not_update_itself_asks_for_no_data(self):
         with patch.object(dm_update, 'DIGEST', None):
