@@ -24,68 +24,82 @@
 
 位置は、キロポストから求めた誤差が 150 m 以内か、場所の説明から 250 m 以内に決まること。キロポストは 1 つの資料だけにあることが多く、残りの資料は、道路・方向・区間が合うことを別に確かめたもの。キロポストを公表する警察は見つからなかった。[京都府警察の指針](https://www.pref.kyoto.jp/fukei/kotsu/sokudo/torisimari/documents/25kousokutai.pdf)は、名神・京滋バイパス・京都縦貫道の重点区間に半固定式を設置していると書いている。
 
-「くるまのニュース」のこの話題の記事、その筆者の動画、2022 年のベストカーの写真は、オービスガイドの運営者によるので、合わせて 1 つと数える。Motor-Fan と clicccar も同じ会社の記事なので 1 つ。**65 地点のうち 57 は、このオービスガイドの運営者の資料にも頼っている。** 最新の資料が 2022〜2023 年の所が 29 あり、そのあとに撤去されたかもしれない。中央道の 3 地点は、2024 年に同じ運転者が「下りのほかの装置は残っている」とまとめて書いたもので、その記事は場所を 1 つずつは挙げていない。
+「くるまのニュース」のこの話題の記事、その筆者の動画、2022 年のベストカーの写真は、オービスガイドの運営者によるので、合わせて 1 つと数える。Motor-Fan と clicccar も同じ会社の記事なので 1 つ。**65 地点のうち 57 は、このオービスガイドの運営者の資料にも頼っている。** 最新の資料が 2022〜2023 年の所が 29 あり、そのあとに撤去されたかもしれない。
+
+**場所の資料の古さ**：いちばん新しい資料が、区間や路線しか書いていないことがある。その時は、キロポスト（ない所は場所の言葉）を書いた最も新しい資料の日付を、JSON の `place_seen` と、表の「場所は」に示す（30 地点）。2022 年より前なのは次の 9 地点。
+
+- 関越道 59.7：キロポストは 2020 年の記事。2023 年の運転者は、花園ICと寄居PAの間とだけ書いている。
+- C2 山手トンネル 10.64：キロポストは 2015 年ごろの記事（ページに日付がない）。2024 年の運転者は、五反田入口の合流から約 1 km 先と書いている。
+- 東名 326.8：キロポストは 2021 年の記事。2026 年の運転者は、名古屋ICの手前とだけ書いている。
+- 名神 今須トンネル：トンネルの出口と書いたのは 2011 年の運転者。2026 年の運転者は、関ヶ原とだけ書いている。
+- 中央道 229.3：キロポストは 2019 年の記事と運転者のブログ。2024 年の同じブログは、下りのほかの装置は残っているとだけ書いている。
+- 中央道 276.5：キロポストは 2015 年の同じブログ。2024 年の記事は、229.3 と同じ。
+- 中央道 281.8：276.5 と同じ。
+- 阪和道 93.9：キロポストは 2012 年の回答。2025 年の運転者は、海南東ICと和歌山ICの間とだけ書いている。
+- 阪和道 87.2：キロポストは 2014 年の回答。2023 年と 2024 年の運転者は、紀の川を渡った先、和歌山北ICと和歌山ICの間と書いている。93.9 と 87.2 の回答は、どちらも日付のない同じサイトを挙げていて、キロポストの元は 1 つとみられる。
+
+沖縄道 46.0 は、同じ筆者の 2 つの記事でキロポストが違う。2026 年 1 月の記事は、金武ICと宜野座ICの間の拠点も、沖縄北ICと沖縄南ICの間の拠点も「19.4」と書き、4 月の記事は前者を 46 としている。計算した位置は 46 が金武ICと宜野座ICの間、19.4 が沖縄北ICと沖縄南ICの間なので、1 月の「19.4」の片方は誤記とみて、46 を採った。
 
 | 道路 | 方向 | キロポスト・場所 | 都道府県 | 種類 | 制限 | 誤差 | 最新の資料 | 資料 |
 |---|---|---|---|---|---|---|---|---|
-| 東名高速道路 | 東京方面 | 111.2 | 静岡 | 半固定 |  | 70 m | 2023-05 | [1](https://kuruma-news.jp/post/624580)、[2](https://kuruma-news.jp/post/635714)、[3](https://clicccar.com/2023/04/19/1277270/) |
-| 東名高速道路 | 名古屋方面 | 110.1 | 静岡 | 半固定 |  | 70 m | 2023-05 | [1](https://kuruma-news.jp/post/624580)、[2](https://kuruma-news.jp/post/635714)、[3](https://clicccar.com/2023/04/19/1277270/) |
-| 東名高速道路 | 東京方面 | 213.5 | 静岡 | 半固定 |  | 80 m | 2023-05 | [1](https://kuruma-news.jp/post/624580)、[2](https://kuruma-news.jp/post/635714)、[3](https://clicccar.com/2023/04/19/1277270/) |
+| 東名高速道路 | 東京方面 | 111.2 | 静岡 | 半固定 |  | 70 m | 2023-05（場所は 2023-04） | [1](https://kuruma-news.jp/post/624580)、[2](https://kuruma-news.jp/post/635714)、[3](https://clicccar.com/2023/04/19/1277270/) |
+| 東名高速道路 | 名古屋方面 | 110.1 | 静岡 | 半固定 |  | 70 m | 2023-05（場所は 2023-04） | [1](https://kuruma-news.jp/post/624580)、[2](https://kuruma-news.jp/post/635714)、[3](https://clicccar.com/2023/04/19/1277270/) |
+| 東名高速道路 | 東京方面 | 213.5 | 静岡 | 半固定 |  | 80 m | 2023-05（場所は 2023-04） | [1](https://kuruma-news.jp/post/624580)、[2](https://kuruma-news.jp/post/635714)、[3](https://clicccar.com/2023/04/19/1277270/) |
 | 新東名高速道路 | 名古屋方面 | 65.1 | 静岡 | 固定 | 120 | 70 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://news.infoseek.co.jp/article/motorfan_10017083/) |
 | 新東名高速道路 | 名古屋方面 | 140.5 | 静岡 | 固定 | 120 | 80 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://news.infoseek.co.jp/article/motorfan_10007857/)、[3](https://radiolife.com/security/police/1945) |
 | 新東名高速道路 | 東京方面 | 140.7 | 静岡 | 固定 | 120 | 80 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://news.infoseek.co.jp/article/motorfan_10003789/)、[3](https://news.infoseek.co.jp/article/motorfan_10007857/) |
 | 新東名高速道路 | 東京方面 | 171.0 | 静岡 | 固定 | 120 | 70 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://news.infoseek.co.jp/article/motorfan_10007857/)、[3](https://radiolife.com/security/police/1945) |
-| 名神高速道路 | 大阪方面 | 481.5 | 京都 | 半固定 | 80 | 80 m | 2026 | [1](https://www.pref.kyoto.jp/fukei/kotsu/sokudo/torisimari/documents/25kousokutai.pdf)、[2](https://kuruma-news.jp/post/893448/2) |
-| 京滋バイパス | 大山崎方面 | 493.9 | 京都 | 半固定 | 80 | 80 m | 2026 | [1](https://www.pref.kyoto.jp/fukei/kotsu/sokudo/torisimari/documents/25kousokutai.pdf)、[2](https://kuruma-news.jp/post/893448/2) |
-| 京都縦貫自動車道 | 丹波方面 | 87.6 | 京都 | 半固定 | 80 | 130 m | 2026 | [1](https://www.pref.kyoto.jp/fukei/kotsu/sokudo/torisimari/documents/25kousokutai.pdf)、[2](https://kuruma-news.jp/post/893448/2) |
+| 名神高速道路 | 大阪方面 | 481.5 | 京都 | 半固定 | 80 | 80 m | 2026（場所は 2025-04） | [1](https://www.pref.kyoto.jp/fukei/kotsu/sokudo/torisimari/documents/25kousokutai.pdf)、[2](https://kuruma-news.jp/post/893448/2) |
+| 京滋バイパス | 大山崎方面 | 493.9 | 京都 | 半固定 | 80 | 80 m | 2026（場所は 2025-04） | [1](https://www.pref.kyoto.jp/fukei/kotsu/sokudo/torisimari/documents/25kousokutai.pdf)、[2](https://kuruma-news.jp/post/893448/2) |
+| 京都縦貫自動車道 | 丹波方面 | 87.6 | 京都 | 半固定 | 80 | 130 m | 2026（場所は 2025-04） | [1](https://www.pref.kyoto.jp/fukei/kotsu/sokudo/torisimari/documents/25kousokutai.pdf)、[2](https://kuruma-news.jp/post/893448/2) |
 | 東北自動車道 | 青森方面 | 14.3 | 埼玉 | 固定 | 120 | 110 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://motor-fan.jp/article/1514621)、[3](https://news.infoseek.co.jp/article/motorfan_10013285/) |
 | 東北自動車道 | 東京方面 | 37.2 | 埼玉 | 固定 | 120 | 100 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://motor-fan.jp/article/1514621) |
 | 東北自動車道 | 青森方面 | 104.2 | 栃木 | 半固定 |  | 90 m | 2024-11 | [1](https://kuruma-news.jp/post/746475)、[2](https://minkara.carview.co.jp/userid/345314/blog/48099290) |
-| 東北自動車道 | 青森方面 | 320.8 | 宮城 | 半固定 | 80 | 120 m | 2026-07 | [1](https://kuruma-news.jp/post/759271)、[2](https://nbox-life.com/2026/07/13/orbis-20260713) |
+| 東北自動車道 | 青森方面 | 320.8 | 宮城 | 半固定 | 80 | 120 m | 2026-07（場所は 2024-03） | [1](https://kuruma-news.jp/post/759271)、[2](https://nbox-life.com/2026/07/13/orbis-20260713) |
 | 常磐自動車道 | 仙台方面 | 25.1 | 茨城 | 固定 |  | 90 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://bestcarweb.jp/news/704) |
 | 常磐自動車道 | 東京方面 | 56.8 | 茨城 | 固定 |  | 120 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://news.infoseek.co.jp/article/motorfan_10018462/) |
 | 常磐自動車道 | 東京方面 | 89.4 | 茨城 | 半固定 |  | 110 m | 2023-04 | [1](https://kuruma-news.jp/post/488666/2)、[2](https://bestcarweb.jp/feature/column/406188)、[3](https://clicccar.com/2023/04/19/1277270/) |
 | 常磐自動車道 | 仙台方面 | 89.6 | 茨城 | 半固定 |  | 130 m | 2023-04 | [1](https://kuruma-news.jp/post/488666/2)、[2](https://bestcarweb.jp/feature/column/406188)、[3](https://clicccar.com/2023/04/19/1277270/) |
-| 関越自動車道 | 新潟方面 | 59.7 | 埼玉 | 固定 | 100 | 130 m | 2023-05 | [1](https://news.infoseek.co.jp/article/motorfan_10013285/)、[2](https://minkara.carview.co.jp/userid/3533404/blog/46939719) |
-| 北関東自動車道 | 高崎方面 | 23.0 | 群馬 | 半固定 |  | 100 m | 2026-11 | [1](https://kuruma-news.jp/post/748414/2)、[2](https://ameblo.jp/sora-3a/entry-12842125763.html)、[3](https://nbox-life.com/2026/11/24/orbis-20261124) |
+| 関越自動車道 | 新潟方面 | 59.7 | 埼玉 | 固定 | 100 | 130 m | 2023-05（場所は 2020-01） | [1](https://news.infoseek.co.jp/article/motorfan_10013285/)、[2](https://minkara.carview.co.jp/userid/3533404/blog/46939719) |
+| 北関東自動車道 | 高崎方面 | 23.0 | 群馬 | 半固定 |  | 100 m | 2026-11（場所は 2024-02） | [1](https://kuruma-news.jp/post/748414/2)、[2](https://ameblo.jp/sora-3a/entry-12842125763.html)、[3](https://nbox-life.com/2026/11/24/orbis-20261124) |
 | 北関東自動車道 | 水戸方面 | 9.4 | 群馬 | 半固定 |  | 110 m | 2024-08 | [1](https://kuruma-news.jp/post/748414/2)、[2](https://x.com/manabooooon95/status/1818787585625669660) |
 | 北関東自動車道 | 高崎方面 | 121.8 | 栃木 | 半固定 |  | 130 m | 2024-04 | [1](https://kuruma-news.jp/post/746475)、[2](https://minkara.carview.co.jp/userid/345314/blog/47673770) |
 | 上信越自動車道 | 上越方面 | 117.0 | 長野 | 半固定 |  | 110 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://bestcarweb.jp/feature/column/406188)、[3](https://clicccar.com/2023/04/19/1277270/) |
 | 長野自動車道 | 松本方面 | 67.6 | 長野 | 半固定 |  | 80 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://bestcarweb.jp/feature/column/406188)、[3](https://clicccar.com/2023/04/19/1277270/) |
 | 長野自動車道 | 長野方面 | 50.1 | 長野 | 半固定 |  | 110 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://bestcarweb.jp/feature/column/406188)、[3](https://clicccar.com/2023/04/19/1277270/) |
-| 北陸自動車道 | 米原方面 | 83.3 | 福井 | 半固定 |  | 90 m | 2023-05 | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
-| 北陸自動車道 | 米原方面 | 107.0 | 福井 | 半固定 |  | 100 m | 2023-05 | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
+| 北陸自動車道 | 米原方面 | 83.3 | 福井 | 半固定 |  | 90 m | 2023-05（場所は 2023-04） | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
+| 北陸自動車道 | 米原方面 | 107.0 | 福井 | 半固定 |  | 100 m | 2023-05（場所は 2023-04） | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
 | 阪神高速1号環状線 | 一方通行 | 7.7 | 大阪 | 半固定 |  | 70 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://news.infoseek.co.jp/article/motorfan_10018862/)、[3](https://clicccar.com/2023/04/19/1277270/) |
 | 阪神高速3号神戸線 | 大阪方面 | 4.6 | 大阪 | 半固定 |  | 80 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://news.infoseek.co.jp/article/motorfan_10018862/)、[3](https://clicccar.com/2023/04/19/1277270/) |
 | 阪神高速11号池田線 | 大阪方面 | 10.3 | 大阪 | 半固定 |  | 80 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://news.infoseek.co.jp/article/motorfan_10018862/)、[3](https://clicccar.com/2023/04/19/1277270/) |
-| 九州自動車道 | 鹿児島方面 | 70.9 | 福岡 | 半固定 |  | 60 m | 2023-05 | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
+| 九州自動車道 | 鹿児島方面 | 70.9 | 福岡 | 半固定 |  | 60 m | 2023-05（場所は 2023-04） | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
 | 九州自動車道 | 福岡方面 | 149.6 | 熊本 | 半固定 |  | 80 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://bestcarweb.jp/feature/column/406188)、[3](https://clicccar.com/2023/04/19/1277270/) |
 | 九州自動車道 | 鹿児島方面 | 161.4 | 熊本 | 半固定 |  | 100 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://bestcarweb.jp/feature/column/406188)、[3](https://clicccar.com/2023/04/19/1277270/) |
 | 九州自動車道 | 鹿児島方面 | 211.4 | 熊本 | 半固定 |  | 80 m | 2023-04 | [1](https://kuruma-news.jp/post/514050)、[2](https://bestcarweb.jp/feature/column/406188)、[3](https://clicccar.com/2023/04/19/1277270/) |
-| 福岡高速1号線（環状線外回り） | 天神方面 | 11.6 | 福岡 | 半固定 |  | 90 m | 2023-05 | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
-| 福岡高速1号線（環状線内回り） | 百道方面 | 11.6 | 福岡 | 半固定 |  | 90 m | 2023-05 | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
+| 福岡高速1号線（環状線外回り） | 天神方面 | 11.6 | 福岡 | 半固定 |  | 90 m | 2023-05（場所は 2023-04） | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
+| 福岡高速1号線（環状線内回り） | 百道方面 | 11.6 | 福岡 | 半固定 |  | 90 m | 2023-05（場所は 2023-04） | [1](https://kuruma-news.jp/post/635714)、[2](https://clicccar.com/2023/04/19/1277270/) |
 | 東関東自動車道 | 東京方面 | 32.1 | 千葉 | 固定 |  | 100 m | 2022-10 | [1](https://kuruma-news.jp/post/566848/2)、[2](https://clicccar.com/2011/10/08/68686/) |
 | 道央自動車道 | 札幌方面 | 65.4 | 北海道 | 半固定 |  | 100 m | 2026-04 | [1](https://kuruma-news.jp/post/1040379/2)、[2](https://www.youtube.com/watch?v=XymEE5z1HJ8) |
 | 道央自動車道 | 苫小牧方面 | 43.9 | 北海道 | 半固定 |  | 130 m | 2026-04 | [1](https://kuruma-news.jp/post/1040379/2)、[2](https://akamimi1964.com/entry/2026/04/19/013719) |
 | 道東自動車道 | 帯広方面 | 13.5 | 北海道 | 半固定 |  | 90 m | 2026-04 | [1](https://kuruma-news.jp/post/1040379/2)、[2](https://www.youtube.com/watch?v=-o3zFC92sIM) |
-| 仙台東部道路 | 仙台港方面 | 11.2 | 宮城 | 半固定 |  | 100 m | 2024-06 | [1](https://kuruma-news.jp/post/759271)、[2](https://minkara.carview.co.jp/userid/214102/blog/47645905/)、[3](https://minkara.carview.co.jp/userid/1535348/spot/853659/) |
-| 三陸沿岸道路 | 仙台港方面 | 32.6 | 宮城 | 半固定 |  | 90 m | 2024-05 | [1](https://kuruma-news.jp/post/759271)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q11295293976)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q13297073808) |
-| 東北自動車道 | 東京方面 | 141.4 | 栃木 | 半固定 |  | 120 m | 2024-04 | [1](https://kuruma-news.jp/post/746475)、[2](https://minkara.carview.co.jp/userid/214102/blog/47645905/) |
+| 仙台東部道路 | 仙台港方面 | 11.2 | 宮城 | 半固定 |  | 100 m | 2024-06（場所は 2024-03） | [1](https://kuruma-news.jp/post/759271)、[2](https://minkara.carview.co.jp/userid/214102/blog/47645905/)、[3](https://minkara.carview.co.jp/userid/1535348/spot/853659/) |
+| 三陸沿岸道路 | 仙台港方面 | 32.6 | 宮城 | 半固定 |  | 90 m | 2024-05（場所は 2024-03） | [1](https://kuruma-news.jp/post/759271)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q11295293976)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q13297073808) |
+| 東北自動車道 | 東京方面 | 141.4 | 栃木 | 半固定 |  | 120 m | 2024-04（場所は 2024-02） | [1](https://kuruma-news.jp/post/746475)、[2](https://minkara.carview.co.jp/userid/214102/blog/47645905/) |
 | 関越自動車道 | 新潟方面 | 95.3 | 群馬 | 半固定 |  | 110 m | 2024-02 | [1](https://kuruma-news.jp/post/748414/2)（資料 1 つ） |
-| 国道16号（西大宮バイパス） | 川越方面 | 西遊馬、県道2号からの合流 | 埼玉 | 固定 |  | 200 m | 2026-06 | [1](https://minkara.carview.co.jp/userid/118420/blog/32827731/)、[2](https://www.youtube.com/watch?v=e5X5SFslUnA)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14329178199) |
-| 首都高速中央環状線（山手トンネル、外回り） | 大橋JCT方面 | 10.64 | 東京 | 固定 |  | 180 m | 2024-11 | [1](https://radiolife.com/security/police/1972/)、[2](https://motor-fan.jp/article/1530099/)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14307291539)（トンネル内） |
+| 国道16号（西大宮バイパス） | 川越方面 | 西遊馬、県道2号からの合流 | 埼玉 | 固定 |  | 200 m | 2026-06（場所は 2022-02） | [1](https://minkara.carview.co.jp/userid/118420/blog/32827731/)、[2](https://www.youtube.com/watch?v=e5X5SFslUnA)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14329178199) |
+| 首都高速中央環状線（山手トンネル、外回り） | 大橋JCT方面 | 10.64 | 東京 | 固定 |  | 180 m | 2024-11（場所は 2015） | [1](https://radiolife.com/security/police/1972/)、[2](https://motor-fan.jp/article/1530099/)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14307291539)（トンネル内） |
 | 首都高速中央環状線（外回り） | 小菅JCT方面 | 千住新橋からの合流 | 東京 | 固定 |  | 200 m | 2026-04 | [1](https://www.youtube.com/watch?v=yFeDjTDQ-zc)（資料 1 つ） |
-| 東名高速道路 | 東京方面 | 326.8 | 愛知 | 固定 | 100 | 60 m | 2026-02 | [1](https://carview.yahoo.co.jp/news/detail/90f9262f6f12f2ffc3fef0c194077558c886dcc9/)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14325800994) |
-| 名神高速道路 | 名古屋方面 | 今須トンネルの出口 | 岐阜 | 固定 |  | 200 m | 2026-02 | [1](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q1177324351)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14325800994) |
+| 東名高速道路 | 東京方面 | 326.8 | 愛知 | 固定 | 100 | 60 m | 2026-02（場所は 2021-04） | [1](https://carview.yahoo.co.jp/news/detail/90f9262f6f12f2ffc3fef0c194077558c886dcc9/)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14325800994) |
+| 名神高速道路 | 名古屋方面 | 今須トンネルの出口 | 岐阜 | 固定 |  | 200 m | 2026-02（場所は 2011-12） | [1](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q1177324351)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14325800994) |
 | 北陸自動車道 | 新潟方面 | 135.2 | 石川 | 半固定 | 80 | 120 m | 2025-04 | [1](https://kuruma-news.jp/post/893448/3)（資料 1 つ） |
-| 北陸自動車道 | 新潟方面 | 167.3 | 石川 | 半固定 | 100 | 150 m | 2026-08 | [1](https://kuruma-news.jp/post/893448/3)、[2](https://www.hokkoku.co.jp/articles/tym/2208298)、[3](https://news-uwasa.com/2026/08/26/72062/) |
+| 北陸自動車道 | 新潟方面 | 167.3 | 石川 | 半固定 | 100 | 150 m | 2026-08（場所は 2025-04） | [1](https://kuruma-news.jp/post/893448/3)、[2](https://www.hokkoku.co.jp/articles/tym/2208298)、[3](https://news-uwasa.com/2026/08/26/72062/) |
 | 北陸自動車道 | 米原方面 | 187.2 | 石川 | 半固定 | 80 | 130 m | 2025-04 | [1](https://kuruma-news.jp/post/893448/3)（資料 1 つ） |
-| 中央自動車道 | 名古屋方面 | 229.3 | 長野 | 固定 | 80 | 80 m | 2024-05 | [1](https://home.kingsoft.jp/news/transport/motorfan/10009057.html)、[2](https://minkara.carview.co.jp/userid/674478/blog/42609624/)、[3](https://minkara.carview.co.jp/userid/674478/blog/47691801/) |
-| 中央自動車道 | 名古屋方面 | 276.5 | 岐阜 | 固定 |  | 90 m | 2024-05 | [1](https://minkara.carview.co.jp/userid/674478/blog/35455649/)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q10143584175)、[3](https://www.youtube.com/watch?v=U9_GK5T4hF8)、[4](https://minkara.carview.co.jp/userid/674478/blog/47691801/) |
-| 中央自動車道 | 名古屋方面 | 281.8 | 岐阜 | 固定 |  | 90 m | 2024-05 | [1](https://minkara.carview.co.jp/userid/674478/blog/35455649/)、[2](https://www.youtube.com/watch?v=U9_GK5T4hF8)、[3](https://minkara.carview.co.jp/userid/674478/blog/47691801/) |
-| 京奈和自動車道 | 和歌山方面 | 97.4 | 和歌山 | 半固定 |  | 60 m | 2025-10 | [1](https://kuruma-news.jp/post/893448/3)、[2](https://ameblo.jp/pochi-nara/entry-12906725933.html)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q12320778272) |
-| 阪和自動車道 | 松原方面 | 93.9 | 和歌山 | 固定 | 80 | 60 m | 2025-10 | [1](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q1198843786)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q10320565500) |
-| 阪和自動車道 | 白浜方面 | 87.2 | 和歌山 | 固定 | 80 | 60 m | 2024-02 | [1](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q12131820502)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q13284531843)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14292941689) |
+| 中央自動車道 | 名古屋方面 | 229.3 | 長野 | 固定 | 80 | 80 m | 2024-05（場所は 2019-04） | [1](https://home.kingsoft.jp/news/transport/motorfan/10009057.html)、[2](https://minkara.carview.co.jp/userid/674478/blog/42609624/)、[3](https://minkara.carview.co.jp/userid/674478/blog/47691801/) |
+| 中央自動車道 | 名古屋方面 | 276.5 | 岐阜 | 固定 |  | 90 m | 2024-05（場所は 2015-04） | [1](https://minkara.carview.co.jp/userid/674478/blog/35455649/)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q10143584175)、[3](https://www.youtube.com/watch?v=U9_GK5T4hF8)、[4](https://minkara.carview.co.jp/userid/674478/blog/47691801/) |
+| 中央自動車道 | 名古屋方面 | 281.8 | 岐阜 | 固定 |  | 90 m | 2024-05（場所は 2015-04） | [1](https://minkara.carview.co.jp/userid/674478/blog/35455649/)、[2](https://www.youtube.com/watch?v=U9_GK5T4hF8)、[3](https://minkara.carview.co.jp/userid/674478/blog/47691801/) |
+| 京奈和自動車道 | 和歌山方面 | 97.4 | 和歌山 | 半固定 |  | 60 m | 2025-10（場所は 2025-04） | [1](https://kuruma-news.jp/post/893448/3)、[2](https://ameblo.jp/pochi-nara/entry-12906725933.html)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q12320778272) |
+| 阪和自動車道 | 松原方面 | 93.9 | 和歌山 | 固定 | 80 | 60 m | 2025-10（場所は 2012-12） | [1](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q1198843786)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q10320565500) |
+| 阪和自動車道 | 白浜方面 | 87.2 | 和歌山 | 固定 | 80 | 60 m | 2024-02（場所は 2014-07） | [1](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q12131820502)、[2](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q13284531843)、[3](https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q14292941689) |
 | 高松自動車道 | 愛媛方面 | 131.2 | 香川 | 半固定 |  | 80 m | 2026-04 | [1](https://kuruma-news.jp/post/1040379/2)、[2](https://himajinstr.blog/archives/2026/04/25-2020.html) |
 | 高松自動車道 | 徳島方面 | 21.6 | 香川 | 半固定 |  | 60 m | 2026-04 | [1](https://kuruma-news.jp/post/1040379/2)、[2](https://himajinstr.blog/archives/2026/04/12-0601.html) |
 | 高松自動車道 | 愛媛方面 | 33.9 | 香川 | 半固定 |  | 60 m | 2026-05 | [1](https://kuruma-news.jp/post/1040379/2)、[2](https://himajinstr.blog/archives/2026/05/09-0701.html) |
