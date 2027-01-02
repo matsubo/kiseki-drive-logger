@@ -23,6 +23,8 @@ python -B deploy/rocknix/take_master.py
 
 It writes `rocknix/cameras*.json`, `rocknix/passes.json` and `rocknix/data.json`, and says how many places warn. Never edit these files by hand. Handhelds compare place by place. They refuse data by which more than 5 % of the places in use, or more than 15 % of those of their version, would no longer warn the same way, and data with more than 5 % more places. To change that much, use `--fewer` and release a version. The circuits (`rocknix/courses.json`) are still kept here.
 
+A version with many more or fewer places goes out before the Web has them. The Web writes what it will answer into a folder (`manage.py cameras answers FOLDER`, in its repository), and `take_master.py --fewer --from FOLDER` takes it from there. The new version refuses the old lists of the Web in the meantime; 0.9.9 refuses many more places at once, and keeps those that it has until it is updated.
+
 ## What you may want to do
 
 | | |
