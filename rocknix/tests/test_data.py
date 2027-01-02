@@ -667,7 +667,7 @@ class Mistakes(unittest.TestCase):
         return self.lists['cameras-osm']['features'] + self.lists['cameras-own']['features']
 
     def refused(self):
-        with self.assertRaisesRegex(Refused, 'of 237 places in use would not warn'):
+        with self.assertRaisesRegex(Refused, f'of {len(self.now.places)} places in use would not warn'):
             self.judged()
 
     def test_the_lists_themselves_pass(self):
@@ -705,14 +705,16 @@ class Mistakes(unittest.TestCase):
         self.refused()
 
     def test_what_one_step_lets_in_one_step_takes_out(self):
-        self.lists['cameras-own']['features'] += [camera(f'new-{i}', i, heading=None) for i in range(13)]
-        with self.assertRaisesRegex(Refused, '250 places would warn, 237 do'):
+        had = len(self.now.places)
+        most = int(had * dm_data.GROWN)
+        self.lists['cameras-own']['features'] += [camera(f'new-{i}', i, heading=None) for i in range(most + 1)]
+        with self.assertRaisesRegex(Refused, f'{had + most + 1} places would warn, {had} do'):
             self.judged()
-        del self.lists['cameras-own']['features'][-2:]
+        del self.lists['cameras-own']['features'][-1:]
         self.judged()
         ours, self.now = self.now, replace(self.now, content=tuple(
             dm_data.read(name, json.dumps(whole)) for name, whole in self.lists.items()))
-        del self.lists['cameras-own']['features'][-11:]
+        del self.lists['cameras-own']['features'][-most:]
         dm_data.judge('cameras', ours.content, self.now, ours, Event())
 
     def test_eight_wrong_removals_are_taken_back(self):
@@ -733,7 +735,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(len(found.content[0]), len(entries[0]))
         self.assertEqual(len(found.content[1]), sum(not entry['properties']['in_tunnel'] for entry in entries[1]))
         self.assertLessEqual(found.content[2], {name for name, _ in found.content[0]})
-        self.assertEqual(len(found.places), 237)  # Also in the README and on the site.
+        self.assertEqual(len(found.places), 376)  # Also in the README and on the site.
 
     def test_the_roads(self):
         found = dm_data.released('roads')
