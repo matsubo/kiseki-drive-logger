@@ -735,7 +735,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(len(found.content[0]), len(entries[0]))
         self.assertEqual(len(found.content[1]), sum(not entry['properties']['in_tunnel'] for entry in entries[1]))
         self.assertLessEqual(found.content[2], {name for name, _ in found.content[0]})
-        self.assertEqual(len(found.places), 376)  # Also in the README and on the site.
+        self.assertEqual(len(found.places), 375)  # Also in the README and on the site.
 
     def test_the_roads(self):
         found = dm_data.released('roads')

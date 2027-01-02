@@ -11,12 +11,12 @@ VERSION = '0.9.10'
 # that the handheld shows before an update.
 CHANGES = (
     ('0.9.10', '2027-01-02',
-     ('オービスを 139 か所追加し、全国 376 か所に。一般道も増加',
+     ('オービスを 138 か所追加し、全国 375 か所に。一般道も増加',
       '今もあるか未確認の所も入れました。通知はほかと同じです',
       '0.9.9 は、更新するまで 237 か所のままです',
       '未確認の所は KISEKI Web の一覧で分かります',
       '全部ではありません。通知がなくても、ないとは限りません'),
-     ('139 more speed cameras, many on ordinary roads: 376 places in Japan',
+     ('138 more speed cameras, many on ordinary roads: 375 places in Japan',
       'Some are places that nobody has confirmed of late. They warn like the others',
       '0.9.9 keeps its 237 places until it is updated',
       'The list at KISEKI Web says which places are not confirmed',
