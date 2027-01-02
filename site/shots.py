@@ -674,10 +674,8 @@ def today(w):
     w.drive(way, 900, .04, lambda: 43 <= car.v * 3.6 <= 47 and abs(car.lateral) < .004 and car.shifted > 2)
     ahead = 640 / 110540
     head = math.radians(car.heading)
-    file = w.root / 'cameras.json'
-    file.write_text(json.dumps({'cameras': [{'lat': car.lat + ahead * math.cos(head), 'maxspeed': 60,
-                                             'lon': car.lon + ahead * math.sin(head) / math.cos(math.radians(car.lat))}]}))
-    real, ui.cameras = ui.cameras, CameraAlerts(file)
+    real, ui.cameras = ui.cameras, CameraAlerts([(
+        car.lat + ahead * math.cos(head), car.lon + ahead * math.sin(head) / math.cos(math.radians(car.lat)), (), 60)])
     speed = car.v
     while ui.camera is None or ui.camera[0] > 420:
         car.move(.04, speed + .1 * math.sin(car.ran))

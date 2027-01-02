@@ -129,6 +129,11 @@ class UpdatePanel:
         except OSError:
             pass  # Said again at the next start.
 
+    def rest(self):
+        """Without a whole screen nobody looks whether he drives or records: nothing is asked by itself."""
+        self.work.free = False
+        self.work.hush()
+
     def tick(self):
         """Every frame."""
         ui, work, now = self.ui, self.work, time.monotonic()
@@ -250,7 +255,7 @@ class UpdatePanel:
                    f'{done / 1e6:.1f} / {whole / 1e6:.1f} MB' if whole else '確かめています', 'jp', cached=False)
             d.text(22, 412, 'B でやめます。受け取った分は、次に続きから使います', 'note', T.muted)
         else:
-            self._now(d, work, offer)
+            self._now(d, work, offer, self.ui.data_of)
 
     @staticmethod
     def _lines(d, title, head, lines):
@@ -261,8 +266,10 @@ class UpdatePanel:
             d.text(22, 280 + 36 * i, line, 'jp')
 
     @staticmethod
-    def _now(d, work, offer):
+    def _now(d, work, offer, data_of):
         d.text(22, 168, '今の版', 'note', T.muted)
+        if data_of:  # The day of the cameras' list in use.
+            d.text(620, 168, f'データ：{int(data_of[5:7])}/{int(data_of[8:])}', 'note', T.muted, 'right')
         d.face.text(f'v{VERSION}', 22, 208, 52, d.color)
         state = ('確かめています' if work.state == 'asking' else f'{offer.version} があります' if offer else
                  '最新です' if work.asked else 'まだ確かめていません' if work.able else '')

@@ -63,7 +63,7 @@ const ja = {
       ['drive-log', '<code>dm_recording.py</code>。記録のファイルに書くのは、これだけです。列には約 1 分ためられます。'],
       ['kiseki-autosend', '<code>dm_web_auto.py</code>。途中で終わった記録の復元と、自動送信。優先度は低め。詳細なデータは、別のプロセスで作ります（<code>dm_web_v2.py</code>）。'],
       ['kiseki-stats', '<code>dm_stats.py</code>。統計の集計。計算は別のプロセスで、記録と送信がない時だけ。'],
-      ['kiseki-card<br>kiseki-update<br>kiseki-web', 'カードの見張り（<code>dm_card.py</code>）、更新（<code>dm_update.py</code>）、手で始めた送信と連携（<code>dm_web.py</code>）。'],
+      ['kiseki-card<br>kiseki-update<br>kiseki-web', 'カードの見張り（<code>dm_card.py</code>）、更新とデータ（<code>dm_update.py</code>、<code>dm_data.py</code>）、手で始めた送信と連携（<code>dm_web.py</code>）。'],
     ],
   },
   recording: {
@@ -101,7 +101,7 @@ const ja = {
     facts: [
       ['パネル', '<code>drive_mode_ui.py</code> の <code>DRIVES</code> に <code>Panel(key, 名前, 見出し, アイコン)</code> を足し、<code>dm_display.py</code> の <code>Display</code> に <code>key</code> と同じ名前のメソッドを書きます。ボタンを使うなら <code>act</code> に、下の説明は <code>footer</code> に。<code>test_layout.py</code> はすべてのモードを順に開くので、はみ出しと重なりは自動で調べられます。'],
       ['車の値', '<code>dm_pids.py</code> に <code>_pid(…)</code> を 1 行。番号、読む間隔、分け方、単位、名前です。数の値なら、<code>.car.csv</code> の列、「車のデータ」、グラフの項目に、それだけで出ます。計器として速く読む値は <code>dm_obd.py</code> の <code>_PIDS</code> と <code>Telemetry</code>、グラフには <code>dm_graph.py</code> の <code>CHANNELS</code>。'],
-      ['コース', 'サーキットは <code>courses.json</code>、公道の地図は <code>passes.json</code>。点は計測線から走る向きに並べます。長さと区間の位置、もとの地図の出どころも書きます。<code>test_circuits.py</code> と <code>test_passes.py</code> が確かめます。自分だけのコースなら、KISEKI Web で作れるので、コードは要りません。'],
+      ['コース', 'サーキットは <code>courses.json</code>、公道の地図は <code>passes.json</code>（KISEKI Web にある元のデータのコピー）。点は計測線から走る向きに並べます。長さと区間の位置、もとの地図の出どころも書きます。<code>test_circuits.py</code> と <code>test_passes.py</code> が確かめます。自分だけのコースなら、KISEKI Web で作れるので、コードは要りません。'],
       ['設定', '<code>settings_items</code> に <code>Item</code> を 1 つ、値を変える処理を <code>_change</code> に。<code>_save</code> で書き、<code>_load</code> で読みます。読む時は、おかしな値を捨てて最初の値に戻します。'],
       ['別の本体', '本体と OS に固有のことは <code>dm_device.py</code>、<code>dm_storage.py</code>、<code>KISEKI.sh</code> にあります。今は RG40XX H と ROCKNIX だけです。'],
     ],
@@ -112,6 +112,7 @@ const ja = {
       '配布サイトには、新しい版の説明 <code>v1/stable.json</code> と、その Ed25519 の署名があります。本体は、アプリに入っている公開鍵で確かめます。古い番号の版は受け付けません（<code>dm_update.py</code>）。',
       '版は、中身の SHA-256 を名前にしたフォルダーに置きます。今の版は上書きしません（<code>dm_release.py</code>）。',
       '切り替えるのは、版の外にある <code>start.sh</code> です。新しい版を試し、画面が出たら今の版にします。出なければ前の版に戻します。どの版かは、2 つのファイルに交互に書くので、書いている途中で切れても片方が残ります。',
+      'オービスと公道のデータは、同じ時に KISEKI Web から受け取ります（<code>dm_data.py</code>）。署名はなく、大きさ、SHA-256、形、件数を確かめます。通知する場所が大きく減るものは受け取りません。使うのは次の起動からで、壊れていたら 1 つ前のものか、アプリに入っているものに戻ります。',
     ],
     drawing: <Drawing>{
       about: '説明と署名を受け取り、確かめ、ファイルを受け取って SHA-256 を確かめ、新しいフォルダーに置く。start.sh が試し、画面が出れば今の版にし、出なければ前の版に戻す',
@@ -214,7 +215,7 @@ const en: typeof ja = {
       ['drive-log', '<code>dm_recording.py</code>. The only one that writes the files of a recording. Its queue holds about a minute.'],
       ['kiseki-autosend', '<code>dm_web_auto.py</code>. Mends recordings that were cut off, and sends by itself. Low priority; the detailed data is made in a process of its own (<code>dm_web_v2.py</code>).'],
       ['kiseki-stats', '<code>dm_stats.py</code>. The statistics, worked out in a process of their own, only while nothing is recorded or sent.'],
-      ['kiseki-card<br>kiseki-update<br>kiseki-web', 'Watching the card (<code>dm_card.py</code>), updates (<code>dm_update.py</code>), linking and sending by hand (<code>dm_web.py</code>).'],
+      ['kiseki-card<br>kiseki-update<br>kiseki-web', 'Watching the card (<code>dm_card.py</code>), updates and data (<code>dm_update.py</code>, <code>dm_data.py</code>), linking and sending by hand (<code>dm_web.py</code>).'],
     ],
   },
   recording: {
@@ -252,7 +253,7 @@ const en: typeof ja = {
     facts: [
       ['A panel', 'Add <code>Panel(key, label, title, icon)</code> to <code>DRIVES</code> in <code>drive_mode_ui.py</code>, and a method named like the <code>key</code> to <code>Display</code> in <code>dm_display.py</code>. Buttons go into <code>act</code>, their hints into <code>footer</code>. <code>test_layout.py</code> opens every mode, so text that overlaps or leaves the screen is found for you.'],
       ['A reading of the car', 'One line <code>_pid(…)</code> in <code>dm_pids.py</code>: number, interval, how to split the bytes, unit and name. A numeric value then appears as a column of <code>.car.csv</code>, in the list of car data and among the graphs. A gauge that must be read fast goes into <code>_PIDS</code> in <code>dm_obd.py</code> and into <code>Telemetry</code>, and for the graphs into <code>CHANNELS</code> in <code>dm_graph.py</code>.'],
-      ['A course', 'Circuits are in <code>courses.json</code>, maps of public roads in <code>passes.json</code>. Points run from the timing line in the driving direction, with the length, the sector marks and the source of the map. <code>test_circuits.py</code> and <code>test_passes.py</code> check them. A course for yourself needs no code: make it on KISEKI Web.'],
+      ['A course', 'Circuits are in <code>courses.json</code>, maps of public roads in <code>passes.json</code>, a copy of the data at KISEKI Web. Points run from the timing line in the driving direction, with the length, the sector marks and the source of the map. <code>test_circuits.py</code> and <code>test_passes.py</code> check them. A course for yourself needs no code: make it on KISEKI Web.'],
       ['A setting', 'One <code>Item</code> in <code>settings_items</code>, and what changes it in <code>_change</code>. <code>_save</code> writes it and <code>_load</code> reads it; a value that makes no sense is dropped for the default.'],
       ['Another handheld', 'What belongs to one handheld and its system is in <code>dm_device.py</code>, <code>dm_storage.py</code> and <code>KISEKI.sh</code>. For now that is the RG40XX H with ROCKNIX.'],
     ],
@@ -263,6 +264,7 @@ const en: typeof ja = {
       'The download site holds a description of the newest version, <code>v1/stable.json</code>, and its Ed25519 signature. The handheld checks it with the public keys inside the app, and takes no version with a lower number (<code>dm_update.py</code>).',
       'Each version lies in a folder named by the SHA-256 of its contents. The one in use is never written over (<code>dm_release.py</code>).',
       '<code>start.sh</code>, which belongs to no version, makes the switch. It tries the new one, keeps it once it draws, and goes back if it does not. Which version is in use is written to two files in turn, so a cut while writing leaves the other.',
+      'Data on speed cameras and public roads comes from KISEKI Web at the same moment (<code>dm_data.py</code>). It has no signature; size, SHA-256, form and counts are checked, and data by which clearly fewer places would warn is refused. It is used from the next start. If it breaks, the one before it serves, or the one inside the app.',
     ],
     drawing: {
       about: 'Description and signature are received and checked, the files are received and their SHA-256 checked, and put into a new folder. start.sh tries it: if it draws it becomes the version in use, if not the one before comes back',

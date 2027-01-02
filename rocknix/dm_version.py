@@ -6,10 +6,24 @@ import re
 
 
 # Bump per released batch of changes (semantic versioning), with a new first entry in CHANGES.
-VERSION = '0.9.7'
+VERSION = '0.9.9'
 # Newest first: version, day, and up to five lines in Japanese and in English. The first three go into the description
 # that the handheld shows before an update.
 CHANGES = (
+    ('0.9.9', '2026-12-28',
+     ('受け取ったデータを、使う前にもっと厳しく確かめます',
+      'オービスを 2 か所追加し、全国 237 か所に'),
+     ('Checks the data it receives more strictly before using it',
+      'Two more speed cameras: 237 places in Japan')),
+    ('0.9.8', '2026-12-28',
+     ('オービスと公道のデータが、更新を待たずに新しくなります',
+      '1 日 1 回、停車中に KISEKI Web から。使うのは次の起動から',
+      'データの日付は、設定 → 情報 → アプリの更新 に出ます',
+      '制限速度も出るオービスを、66 か所から 89 か所に'),
+     ('New data on speed cameras and public roads arrives without an update of the app',
+      'Once a day while parked, from KISEKI Web, and used from the next start. The handheld sends nothing about you or itself',
+      'The screen for updates shows the date of the data',
+      'The speed limit is known at 89 speed cameras, up from 66')),
     ('0.9.7', '2026-12-28',
      ('オービスを 25 か所追加（北海道、石川、香川、沖縄など）',
       'もうないとみられる 19 か所は、通知しないように',

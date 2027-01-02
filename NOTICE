@@ -43,6 +43,10 @@ source: (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright.
 OpenStreetMap and are available under the Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/,
 not under the GPL.
 
+The lists of speed cameras and the public roads are kept at KISEKI Web, https://kiseki.teraren.com/, and served there
+under the same licences (/api/v1/data tells which). The files here are copies for the first start. The app receives newer
+ones from there; the licences stay with them.
+
 Timing lines of ten circuit layouts in rocknix/courses.json (each names its source in start_source): made by KISEKI
 from the tiles "Seamless photo" of the Geospatial Information Authority of Japan (GSI).
 Source: GSI Tiles, https://maps.gsi.go.jp/development/ichiran.html
@@ -53,7 +57,8 @@ Our own lists of speed cameras: Creative Commons Attribution 4.0
 ----------------------------------------------------------------
 rocknix/cameras-own.json and rocknix/cameras-removed.json: Copyright (C) 2026 suisupokun,
 https://creativecommons.org/licenses/by/4.0/, not under the GPL. Each entry names the publications that prove it.
-Nothing in them is from OpenStreetMap, but for the IDs of the nodes that the second list silences, a mere reference. They
+Nothing in them is from OpenStreetMap, but for the IDs of nodes, mere references: those that the second list silences, and
+osm_twin in the first, the same camera there. They
 stay files of their own: the app reads the lists and joins them only while it runs. The positions are computed, with an
 expected error of 60 to 250 m along the road (error_m in each entry), from these sources, all edited:
 出典：「交通事故統計情報のオープンデータ」（警察庁）を加工して作成（公共データ利用規約 第1.0版）
@@ -62,6 +67,8 @@ https://www.npa.go.jp/publications/statistics/koutsuu/opendata/index_opendata.ht
 https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N13-2024.html
 出典：「国土数値情報（高速道路時系列データ）」2024 年度（国土交通省）を加工して作成（CC BY 4.0）
 https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2024.html
+出典：「交通規制情報」（公益財団法人日本道路交通情報センター）を加工して作成（一部の制限速度）
+https://www.jartic.or.jp/service/opendata/
 The names of the towns were checked with the reverse geocoder of the Geospatial Information Authority of Japan (GSI).
 出典：国土地理院
 

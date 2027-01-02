@@ -10,6 +10,7 @@ from functools import cache
 from typing import List, Optional, Tuple
 
 from dm_core import HERE
+import dm_data
 from dm_vehicle import VEHICLE
 
 
@@ -77,13 +78,15 @@ class Course:
 
 @cache
 def _bundled() -> Tuple[Course, ...]:
-    rows = json.loads((HERE / "courses.json").read_text())["courses"]
-    rows.extend(json.loads((HERE / "passes.json").read_text())["courses"])
+    roads = dm_data.current(dm_data.STORE, "roads")
+    if roads.unread:
+        raise roads.unread[0][1]
+    rows = [*json.loads((HERE / "courses.json").read_text())["courses"], *roads.content[0]]
     return tuple(Course(d) for d in rows)
 
 
 def load_courses() -> List[Course]:
-    """The closed courses (courses.json), then the public roads (passes.json). Read once: nothing changes them."""
+    """The closed courses (courses.json), then the public roads (dm_data). Read once: nothing changes them."""
     return list(_bundled())
 
 

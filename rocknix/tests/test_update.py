@@ -18,6 +18,7 @@ from unittest.mock import patch
 import warnings
 import zipfile
 
+import dm_data
 import dm_device
 import dm_install
 from dm_release import APP, NONE, Home, Package
@@ -57,6 +58,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         world = self.server.world
         world.asked.append((self.path, dict(self.headers)))
+        if self.path in world.answers:
+            code, headers = world.answers[self.path]
+            self.send_response(code)
+            for name, value in headers.items():
+                self.send_header(name, value)
+            self.send_header('Content-Length', '0')
+            return self.end_headers()
         data = world.files.get(self.path)
         if data is None:
             return self.send_error(world.absent)
@@ -83,16 +91,12 @@ class World(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
         self.files, self.asked, self.cut, self.ranges, self.absent = {}, [], None, True, 404
-        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-        server.world = self
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
-        site = f'http://127.0.0.1:{server.server_port}/'
+        self.answers = {}  # Path: another status than 200, and headers.
+        site = self.serve(self)
         for name in ('usual', 'spare', 'foreign'):
             subprocess.run([OPENSSL, 'genpkey', '-algorithm', 'ed25519', '-out', self.root / name], check=True)
             subprocess.run([OPENSSL, 'pkey', '-in', self.root / name, '-pubout', '-out', self.root / f'{name}.pem'], check=True)
-        for owner, name, value in ((dm_update, 'SITE', site), (dm_update, 'STABLE', site + 'v1/stable.json'),
+        for owner, name, value in ((dm_update, 'SITE', site), (dm_update, 'STABLE', site + 'v1/stable.json'), (dm_data, 'MASTER', site),
                                    (dm_update, 'KEYS', (self.root / 'usual.pem', self.root / 'spare.pem')),
                                    (dm_update, 'DIGEST', RUNNING), (dm_update_panel, 'DIGEST', RUNNING), (dm_update, 'VERSION', '0.9.0'), (dm_update, 'SERIAL', 5), (dm_update, 'AGAIN_SIGNED', 0),
                                    (dm_device, 'OPENSSL', OPENSSL)):
@@ -104,6 +108,19 @@ class World(unittest.TestCase):
         self.home.save(now=RUNNING)
         self.runtime = b'an image' * 100
         self.app = self.package()
+
+    def serve(self, world):
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        server.world = world
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return f'http://127.0.0.1:{server.server_port}/'
+
+    def another_host(self):
+        """(its address, what it is asked): it has all that the site has."""
+        other = SimpleNamespace(files=self.files, asked=[], cut=None, ranges=True, absent=404, answers={})
+        return self.serve(other), other.asked
 
     def release(self, digest):
         for name in APP:
@@ -266,8 +283,27 @@ class Fetching(World):
             updates._run()
             quit_.join()
             self.assertEqual((updates.offer.version, updates.state, updates.trouble), ('0.9.1', 'idle', ''))
-            self.assertTrue(0 < updates._due - time.monotonic() <= dm_update.AGAIN)  # It did ask.
+            self.assertTrue(0 < updates._due - time.monotonic() <= dm_update.PAUSES[2])  # It did ask.
             updates._quit.clear()
+
+    def test_another_host_hears_nothing_of_the_handheld(self):
+        self.publish()
+        elsewhere, asked = self.another_host()
+        part = next(path for path in self.files if path.startswith('/v1/files/'))
+        for path in ('/v1/stable.json', '/v1/stable.json.sig', part):
+            for code in (301, 302, 303, 307, 308):
+                with self.subTest(path=path, code=code):
+                    self.answers = {path: (code, {'Location': elsewhere.rstrip('/') + path})}
+                    with self.assertRaisesRegex(Refused, dm_update.NETWORK):
+                        self.take()
+        self.assertEqual(asked, [])
+
+    def test_on_its_own_host_the_site_may_move_a_file(self):
+        self.publish()
+        part = next(path for path in self.files if path.startswith('/v1/files/'))
+        self.files['/v1/moved'] = self.files.pop(part)
+        self.answers = {part: (302, {'Location': '/v1/moved'})}
+        self.assertEqual(self.take().version, '0.9.1')
 
     def test_a_number_once_seen_is_never_gone_below(self):
         """An old description, rightly signed, put back by whoever has the site."""
@@ -280,6 +316,133 @@ class Fetching(World):
         self.publish(serial=8)
         with self.assertRaisesRegex(Refused, dm_update.OLDER):
             Updates(config, self.home.folder)._work('ask', threading.Event())
+
+
+class Data(World):
+    """Cameras and roads come by the same worker, after the same question, for the next start (dm_data)."""
+
+    def setUp(self):
+        super().setUp()
+        self.publish()
+        self.offer()
+        config = self.root / 'config'
+        config.mkdir()
+        self.updates = Updates(config, self.home.folder)
+        self.addCleanup(self.updates.close)
+
+    def offer(self, own=None):
+        """On KISEKI Web: what this release has, and one camera more of our own."""
+        kinds = {kind: dm_data.released(kind) for kind in dm_data.SETS}
+        own = own or json.loads(kinds['cameras'].files['cameras-own'])
+        own['features'].append(own['features'][0] | {'id': 'new', 'geometry': {'type': 'Point', 'coordinates': [141, 38]}})
+        raw = json.dumps(own).encode()
+        self.files['/api/v1/cameras/own'] = raw
+        lines = [{'id': name, 'url': dm_data.MASTER + 'api/v1/' + name, 'version': version, 'bytes': 9, 'count': 9, 'updated_on': time.strftime('%Y-%m-%d')}
+                 for found in kinds.values() for name, version in found.versions.items() if name != 'cameras-own']
+        lines.append({'id': 'cameras-own', 'url': dm_data.MASTER + 'api/v1/cameras/own', 'version': sha(raw), 'bytes': len(raw),
+                      'count': len(own['features']), 'updated_on': time.strftime('%Y-%m-%d')})
+        self.files['/api/v1/data'] = json.dumps({'datasets': lines}).encode()
+
+    def day(self, until, seconds=10):
+        """The worker till `until()`."""
+        self.updates._due = 0.0
+        worker = threading.Thread(target=self.updates._run)
+        worker.start()
+        end = time.monotonic() + seconds
+        while not until() and time.monotonic() < end:
+            time.sleep(.01)
+        self.updates.close()
+        worker.join()
+        self.updates._quit.clear()
+        self.assertTrue(until())
+
+    @property
+    def places(self):
+        return len(dm_data.current(self.root / 'config/data', 'cameras').places)
+
+    def test_they_are_asked_for_once_a_day_and_the_question_tells_nothing_of_him(self):
+        had = self.places
+        self.updates.free = True
+        self.day(lambda: self.updates.kept('data'))
+        self.assertEqual(self.places, had + 1)
+        self.assertGreater(self.updates._due - time.monotonic(), dm_update.DAILY - 60)
+        asked = [(path, headers) for path, headers in self.asked if path.startswith('/api')]
+        self.assertEqual([path for path, _ in asked], ['/api/v1/data', '/api/v1/cameras/own'])
+        for _, headers in asked:
+            self.assertEqual(headers.pop('Host'), dm_data.MASTER.split('/')[2])
+            self.assertEqual(headers, {'User-Agent': 'kiseki-linux', 'Accept-Encoding': 'identity', 'Connection': 'close'})
+
+    def test_never_while_he_records_or_drives_but_then_as_soon_as_he_has_parked(self):
+        had, real = self.places, dm_data.get
+
+        def drives_off(opened, url, *rest, **headers):
+            self.updates.free = False
+            self.updates.hush()
+            return real(opened, url, *rest, **headers)
+
+        self.updates.free = True
+        with patch.object(dm_data, 'get', drives_off):
+            self.day(lambda: not self.updates.free and self.updates._due == 0.0)
+        self.assertEqual((self.places, self.updates.kept('data')), (had, None))
+        self.updates.free = True
+        self.day(lambda: self.updates.kept('data'))
+        self.assertEqual(self.places, had + 1)
+
+    def test_what_he_asks_for_himself_goes_first(self):
+        real = dm_data.get
+
+        def pressed(opened, url, *rest, **headers):
+            with patch.object(dm_data, 'get', real):
+                if not self.updates._job:
+                    self.updates.ask()
+            return real(opened, url, *rest, **headers)
+
+        self.updates.free = True
+        with patch.object(dm_data, 'get', pressed):
+            self.day(lambda: sum(path == '/v1/stable.json' for path, _ in self.asked) >= 2)
+
+    def pause(self):
+        """Minutes till it asks again by itself, after it has asked."""
+        self.updates.free, real, waits = True, self.updates._later, []
+
+        def later(least):
+            real(least)
+            waits.append(round((self.updates._due - time.monotonic()) / 60))
+
+        with patch.object(self.updates, '_later', later):
+            self.day(lambda: waits)
+        self.assertEqual(len(waits), 1)
+        return waits[0]
+
+    def test_a_site_in_trouble_is_asked_again_a_few_times_a_day_and_the_screen_says_nothing(self):
+        day = 24 * 60
+        for path in ('/api/v1/data', '/v1/stable.json'):
+            with self.subTest(path=path):
+                self.answers = {path: (503, {})}
+                self.assertEqual([self.pause() for _ in range(7)], [1, 5, 30, 120, 360, day, 1])
+                self.updates._failures = 0
+        self.assertEqual((self.updates.state, self.updates.trouble, self.updates.offer.version), ('idle', '', '0.9.1'))
+
+    def test_what_asking_again_does_not_cure_waits_for_the_next_day(self):
+        elsewhere, asked = self.another_host()
+        for path in ('/api/v1/data', '/api/v1/cameras/own', '/v1/stable.json'):
+            for code, headers, minutes in ((404, {}, 1440), (410, {}, 1440), (403, {}, 1440), (302, {'Location': elsewhere + 'x'}, 1440),
+                                           (429, {'Retry-After': '5400'}, 90), (429, {'Retry-After': '999999'}, 1440)):
+                with self.subTest(path=path, code=code, headers=headers):
+                    self.updates._failures, self.answers = 0, {path: (code, headers)}
+                    self.assertEqual(self.pause(), minutes)
+        self.assertEqual(asked, [])
+        self.answers = {}
+        self.updates.free = True
+        self.day(lambda: self.updates.kept('data'))  # Nothing of it was noted: it comes the day after.
+
+    def test_an_app_that_does_not_update_itself_asks_for_no_data(self):
+        with patch.object(dm_update, 'DIGEST', None):
+            updates = Updates(self.root / 'config', self.home.folder)
+        updates.free = True
+        updates.start()
+        self.assertIsNone(updates._thread)
+        self.assertEqual(self.asked, [])
 
 
 class Installing(World):

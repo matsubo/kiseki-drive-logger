@@ -1,11 +1,9 @@
 # Copyright (C) 2026 suisupokun. GPL-3.0-or-later with additional terms: see NOTICE.
-"""Offline speed-camera proximity alerts: the bundled OpenStreetMap extract, and our own list beside it."""
+"""Speed-camera proximity alerts, offline. The places come from dm_data, once, at the start."""
 
-import json
 import math
 from bisect import bisect_left, bisect_right
 from operator import itemgetter
-from pathlib import Path
 
 
 _METRES_PER_DEGREE = 111195
@@ -13,6 +11,7 @@ _OUTER_M = 2000
 _REARM_M = _OUTER_M + 100  # don't start again on GNSS jitter across the outer radius
 _SITE_M = 15  # adjacent devices can swap nearest on a single GNSS fix
 _SAME_M = 150  # A camera this near one of an earlier list, on the same carriageway, is that one.
+_TURNED_DEG = 30  # Between two lists: room for a bend. More, and a car that was warned may not be.
 # A warning starts at 10 km/h within 30° of the heading and 2000 m; once shown it holds down to
 # 5 km/h, out to 40° and 2100 m, so crawling or GNSS jitter near a limit does not toggle it.
 _START_KMH, _HOLD_KMH = 10, 5
@@ -33,26 +32,6 @@ STROBE_MAX_HZ = 8
 STROBE_AREA = .15
 _STROBE_FROM_M, _STROBE_SLOW_HZ, _STROBE_FAST_M = 300, 3, 60
 _BEEP_FROM_M, _BEEP_SLOW_S, _BEEP_FAST_S = 1000, 2.0, .25
-_COMPASS = {name: i * 22.5 for i, name in enumerate(
-    "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split()
-)}
-
-
-def _directions(tag) -> tuple[float, ...]:
-    """Absolute vehicle headings, not the direction the lens faces."""
-    if tag is None:
-        return ()
-    bearings = []
-    for value in str(tag).upper().split(";"):
-        value = value.strip().removesuffix("°")
-        try:
-            bearing = _COMPASS[value] if value in _COMPASS else float(value)
-        except ValueError:
-            return ()
-        if not math.isfinite(bearing):
-            return ()
-        bearings.append(bearing % 360)
-    return tuple(bearings)
 
 
 def _angle(a: float, b: float) -> float:
@@ -219,61 +198,55 @@ class CameraBeeps:
         return None
 
 
-def _removed(path: Path) -> set[str]:
-    """The OpenStreetMap nodes of the cameras that a source reports as taken down."""
-    with path.open(encoding="utf-8") as f:
-        return {site["osm"] for site in json.load(f)["removed"]}
-
-
-def _read(path: Path, silent: set[str]) -> list[tuple]:
-    with path.open(encoding="utf-8") as f:
-        cameras = json.load(f)["cameras"]
-    rows = []
-    for c in cameras:
-        # In a tunnel there is no fix to warn by, and a car on the road above it must not be warned.
-        if c.get("osm") in silent or c.get("in_tunnel"):
-            continue
-        lat, lon, limit = c["lat"], c["lon"], c.get("maxspeed")
-        if not (math.isfinite(lat) and math.isfinite(lon) and (limit is None or isinstance(limit, int))):
-            raise ValueError("not a camera")
-        rows.append((lat, lon, _directions(c.get("direction")), limit))
-    return rows
-
-
-def _same(a, b) -> bool:
-    """Two rows within 150 m for the same carriageway; without a heading on either side it may be."""
+def _near(a, b) -> bool:
     north = (a[0] - b[0]) * _METRES_PER_DEGREE
     if abs(north) > _SAME_M:
         return False
     east = (a[1] - b[1]) * _METRES_PER_DEGREE * math.cos(math.radians(a[0]))
-    return math.hypot(north, east) <= _SAME_M and (
+    return math.hypot(north, east) <= _SAME_M
+
+
+def _same(a, b) -> bool:
+    """Two rows within 150 m for the same carriageway; without a heading on either side it may be."""
+    return _near(a, b) and (
         not a[2] or not b[2] or any(_angle(x, y) <= 45 for x in a[2] for y in b[2]))
 
 
-class CameraAlerts:
-    def __init__(self, *paths: Path, removed: Path | None = None) -> None:
-        """paths: lists of cameras, joined here only. What an earlier list has is left out of a later one.
-        removed: the list of cameras taken down, which stay silent.
+def join(osm, own, removed, go_on=lambda: None) -> list[tuple]:
+    """The places that warn: (lat, lon, vehicle headings, limit). osm: [(id, place)] of OpenStreetMap, without the ids in
+    `removed`, which were taken down. own: the same of our own list; one that OpenStreetMap has too is that one, and only its
+    limit goes there if that has none. Not where the heading of that one is in doubt: the other carriageway may have another.
+    go_on: raises when there is no more time for this.
+    """
+    rows = [place for name, place in osm if name not in removed]
+    ours, theirs = [], range(len(rows))
+    for _, place in own:
+        go_on()
+        there = [i for i in theirs if _same(place, rows[i])]
+        if not there:
+            ours.append(place)
+        for i in there:
+            if rows[i][3] is None and len(rows[i][2]) == 1:
+                rows[i] = (*rows[i][:3], place[3])
+    return rows + ours
 
-        A list that is gone or broken is left out as a whole, and told in `unread` (its name, the error).
-        Without the list of the removed ones every camera warns; `removed_error` tells why.
-        """
-        rows = []
-        self.unread: list[tuple[str, Exception]] = []
-        self.removed_error: Exception | None = None
-        silent: set[str] = set()
-        if removed:
-            try:
-                silent = _removed(removed)
-            except (OSError, ValueError, LookupError, TypeError, AttributeError) as error:
-                self.removed_error = error
-        for path in paths:
-            try:
-                new = _read(path, silent)
-            except (OSError, ValueError, LookupError, TypeError, AttributeError) as error:
-                self.unread.append((path.name, error))
-                continue
-            rows += [row for row in new if not any(_same(row, other) for other in rows)]
+
+def missed(before, now, go_on=lambda: None) -> int:
+    """At how many of the places `before` those of `now` would not warn the same way: gone, moved by more than _SAME_M, or
+    turned by more than _TURNED_DEG. A place with two headings needs both, and one without any warns whoever comes."""
+    count = 0
+    for lat, lon, ways, _ in before:
+        go_on()
+        there = [other[2] for other in now if _near((lat, lon), other)]
+        if not (all(any(not others or any(_angle(way, other) <= _TURNED_DEG for other in others) for others in there) for way in ways)
+                if ways else () in there):
+            count += 1
+    return count
+
+
+class CameraAlerts:
+    def __init__(self, rows) -> None:
+        """rows: the places of join()."""
         self._rows = sorted(rows, key=itemgetter(0))
         self.count = len(self._rows)
         self._warned: set[int] = set()
